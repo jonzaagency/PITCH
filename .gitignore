@@ -1,3 +1,4 @@
 # Local Netlify folder
 .netlify
 video/*.mp4
+video/faces/

@@ -84,6 +84,11 @@ section.on { display:block; }
 .eyes { transform-origin:0 0; animation:blink 3.6s infinite; animation-delay:var(--bd, 0s); }
 @keyframes blink { 0%,92%,100%{transform:scaleY(1)} 95%{transform:scaleY(.1)} }
 .mouth { transform-origin:0 0; }
+.talkhead { transform-origin:0 0; }
+@keyframes chat { from{transform:rotate(-4deg) translateY(0)} to{transform:rotate(4deg) translateY(-6px)} }
+#ped .talkhead { animation:chat .22s ease-in-out 1.6s 12 alternate, chat .22s ease-in-out 14.3s 11 alternate; }
+#pro .talkhead { animation:chat .22s ease-in-out 4.7s 12 alternate; }
+#w1 .talkhead, #w2 .talkhead { animation:chat .22s ease-in-out 16.7s 6 alternate; }
 @keyframes talk { from{transform:scale(1,1)} to{transform:scale(.8,3.2)} }
 .bob { animation:bob 2.4s ease-in-out infinite; animation-delay:var(--bd, 0s); transform-origin:0 0; }
 @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
@@ -236,23 +241,36 @@ function person(o, id) {
   return defs + '<g class="bob"><g class="body">' + legs +
     (o.phone ? '' : arm(-1) + arm(1)) + head(back) +
     torso + top +
-    '<ellipse cx="0" cy="-320" rx="' + (o.face || 64) + '" ry="' + (o.faceH || 64) + '" fill="' + o.skin + '" ' + sw + '/>' + head(beard + front) +
+    (o.photo ? photoHead(o.photo, id, ink) : drawnFace()) +
+    (o.sweat ? '<path class="sweat" d="M80 -372 Q92 -350 80 -342 Q68 -350 80 -372Z" fill="#9fd8ff" stroke="' + ink + '" stroke-width="3"/>' : '') +
+    (o.phone ? phone + arm(-1) + arm(1) : '') +
+    '</g></g>';
+  function drawnFace() { return '<ellipse cx="0" cy="-320" rx="' + (o.face || 64) + '" ry="' + (o.faceH || 64) + '" fill="' + o.skin + '" ' + sw + '/>' + head(beard + front) +
     '<path d="M-34 -348 Q-22 -356 -10 -348 M10 -348 Q22 -356 34 -348" fill="none" stroke="' + brow + '" stroke-width="6" stroke-linecap="round"/>' +
     '<g transform="translate(0,-326)"><g class="eyes"><ellipse cx="-22" cy="0" rx="7" ry="9" fill="' + ink + '"/><ellipse cx="22" cy="0" rx="7" ry="9" fill="' + ink + '"/><circle cx="-20" cy="-3" r="2.5" fill="#fff"/><circle cx="24" cy="-3" r="2.5" fill="#fff"/></g></g>' +
     '<circle cx="' + (-40 * fx) + '" cy="-300" r="9" fill="#ff8f84" opacity=".4"/><circle cx="' + (40 * fx) + '" cy="-300" r="9" fill="#ff8f84" opacity=".4"/>' +
     '<g transform="translate(0,-292)"><g class="mouth"><path d="M-22 -4 Q0 -6 22 -4 Q20 16 0 18 Q-20 16 -22 -4Z" fill="' + (o.lips ? '#7a1f2b' : '#5a1a1a') + '" stroke="' + (o.lips || ink) + '" stroke-width="4"/><path d="M-17 -2 Q0 -3 17 -2 L15 4 Q0 6 -15 4Z" fill="#fff"/></g></g>' +
-    (o.sweat ? '<path class="sweat" d="M74 -360 Q86 -338 74 -330 Q62 -338 74 -360Z" fill="#9fd8ff" stroke="' + ink + '" stroke-width="3"/>' : '') +
-    (o.phone ? phone + arm(-1) + arm(1) : '') +
-    '</g></g>';
+    ''; }
+}
+/* A real face lifted from the headshot (background removed): ph = { w, h, cx, cy, hh } in photo pixels,
+   where (cx, cy) is the middle of the head and hh is its height, hair to chin. Drawn as a sticker with an ink outline. */
+function photoHead(ph, id, ink) {
+  const CY = -326, k = (2 * 88 * 0.95) / ph.hh;
+  const img = '<image href="faces/' + id + '-cut.png" x="' + (-ph.cx * k) + '" y="' + (CY - ph.cy * k) + '" width="' + (ph.w * k) + '" height="' + (ph.h * k) + '" preserveAspectRatio="none"/>';
+  return '<defs><clipPath id="cp-' + id + '"><ellipse cx="0" cy="' + (CY - 20) + '" rx="' + (ph.rx || 112) + '" ry="' + (ph.ry || 118) + '"/></clipPath>' +
+    '<filter id="ol-' + id + '" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d"/><feFlood flood-color="' + ink + '"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
+    '<g transform="translate(0,-250)"><g class="talkhead"><g transform="translate(0,250)">' +
+    '<g filter="url(#ol-' + id + ')"><g clip-path="url(#cp-' + id + ')">' + img + '</g></g>' +
+    '</g></g></g>';
 }
 // Outfits are what each person wears in their headshot; the role shows on the phone glow and the name tags below.
 const cast = {
-  ped: { W: 58, face: 58, faceH: 66, skin: '#f3c9a8', shirt: '#2f55a8', inner: '#f7f7f4', top: 'suit', trim: '#16306e', belt: '#7a4a26', pants: '#2a4590', shoes: '#4a2c18', hair: '#b08455', brow: '#7c5a36', style: 'quiff', beard: 'short', beardColor: '#a87c52', sweat: true, bd: '0s' },
-  pro: { W: 88, face: 70, faceH: 66, skin: '#f8dccb', shirt: '#5b3a30', inner: '#6b463a', top: 'cowl', hair: '#6e2e1c', tip: '#9a4a2a', streak: '#e2b872', style: 'longWavy', front: 'heather', lips: '#c0392b', seated: true, bd: '-1.1s' },
-  s1: { W: 86, face: 66, faceH: 68, skin: '#f7d8c4', shirt: '#232a52', trim: '#3a4378', top: 'sweater', hem: '#d9b35a', hair: '#3a2418', tip: '#a87a4e', style: 'longWavy', front: 'centerPart', seated: true, phone: true, bd: '-.6s' },
-  s2: { W: 62, face: 60, faceH: 66, skin: '#f2c6a8', shirt: '#3d65b0', inner: '#f4f4f2', top: 'suit', trim: '#24427e', hair: '#a8683a', brow: '#a8683a', style: 'bald', beard: 'short', beardColor: '#b5763f', seated: true, phone: true, bd: '-2s' },
-  w1: { W: 90, face: 70, faceH: 64, skin: '#f4ceb4', shirt: '#25222b', inner: '#131118', top: 'suit', trim: '#55505e', hair: '#241612', style: 'volume', front: 'sideSweep', lips: '#c0392b', nails: '#d0283a', seated: true, phone: true, glowColor: '#ff8a7e', bd: '-1.5s' },
-  w2: { W: 94, face: 74, faceH: 70, skin: '#efb999', shirt: '#c4c4ee', dots: '#7d7cc4', top: 'shirt', hair: '#9b9b9b', brow: '#7c7c7c', style: 'crew', beard: 'goatee', beardColor: '#8f8a86', seated: true, phone: true, card: true, glowColor: '#ff8a7e', bd: '-.3s' }
+  ped: { photo: { w: 577, h: 913, cx: 293, cy: 168, hh: 250 }, W: 58, face: 58, faceH: 66, skin: '#f3c9a8', shirt: '#2f55a8', inner: '#f7f7f4', top: 'suit', trim: '#16306e', belt: '#7a4a26', pants: '#2a4590', shoes: '#4a2c18', hair: '#b08455', brow: '#7c5a36', style: 'quiff', beard: 'short', beardColor: '#a87c52', sweat: true, bd: '0s' },
+  pro: { photo: { w: 596, h: 897, cx: 297, cy: 126, hh: 222 }, W: 88, face: 70, faceH: 66, skin: '#f8dccb', shirt: '#5b3a30', inner: '#6b463a', top: 'cowl', hair: '#6e2e1c', tip: '#9a4a2a', streak: '#e2b872', style: 'longWavy', front: 'heather', lips: '#c0392b', seated: true, bd: '-1.1s' },
+  s1: { photo: { w: 682, h: 907, cx: 363, cy: 140, hh: 230 }, W: 86, face: 66, faceH: 68, skin: '#f7d8c4', shirt: '#232a52', trim: '#3a4378', top: 'sweater', hem: '#d9b35a', hair: '#3a2418', tip: '#a87a4e', style: 'longWavy', front: 'centerPart', seated: true, phone: true, bd: '-.6s' },
+  s2: { photo: { w: 562, h: 892, cx: 314, cy: 115, hh: 200 }, W: 62, face: 60, faceH: 66, skin: '#f2c6a8', shirt: '#3d65b0', inner: '#f4f4f2', top: 'suit', trim: '#24427e', hair: '#a8683a', brow: '#a8683a', style: 'bald', beard: 'short', beardColor: '#b5763f', seated: true, phone: true, bd: '-2s' },
+  w1: { photo: { w: 636, h: 867, cx: 295, cy: 140, hh: 215 }, W: 90, face: 70, faceH: 64, skin: '#f4ceb4', shirt: '#25222b', inner: '#131118', top: 'suit', trim: '#55505e', hair: '#241612', style: 'volume', front: 'sideSweep', lips: '#c0392b', nails: '#d0283a', seated: true, phone: true, glowColor: '#ff8a7e', bd: '-1.5s' },
+  w2: { photo: { w: 634, h: 817, cx: 296, cy: 128, hh: 235 }, W: 94, face: 74, faceH: 70, skin: '#efb999', shirt: '#c4c4ee', dots: '#7d7cc4', top: 'shirt', hair: '#9b9b9b', brow: '#7c7c7c', style: 'crew', beard: 'goatee', beardColor: '#8f8a86', seated: true, phone: true, card: true, glowColor: '#ff8a7e', bd: '-.3s' }
 };
 // w2 holds the phone in the left hand so the right arm can raise the SCREW! card
 Object.keys(cast).forEach((id) => {

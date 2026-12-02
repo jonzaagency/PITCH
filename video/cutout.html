@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Face cutout</title>
+<body style="background:#3a2a7a;margin:0">
+<script>
+/* Lifts the light studio wall off each headshot: flood-fill from the image border (top 70%) through pale, low-colour pixels. */
+const ids = ['ped','pro','s1','s2','w1','w2'];
+const LUM = { ped: 150, pro: 145, s1: 150, s2: 150, w1: 150, w2: 178 }, T = { sat: 34 };
+async function cut(id) {
+  const im = new Image(); im.src = 'faces/' + id + '.png'; await im.decode();
+  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data;
+  const bgLike = (i) => { const r = p[i], gg = p[i+1], b = p[i+2], mx = Math.max(r,gg,b), mn = Math.min(r,gg,b); return (r*.3+gg*.59+b*.11) > LUM[id] && (mx - mn) < T.sat; };
+  const seen = new Uint8Array(w*h), q = new Int32Array(w*h); let qh = 0, qt = 0;
+  const push = (x, y) => { const k = y*w + x; if (!seen[k] && bgLike(k*4)) { seen[k] = 1; q[qt++] = k; } };
+  const yMax = Math.floor(h * 0.7);
+  for (let x = 0; x < w; x++) push(x, 0);
+  for (let y = 0; y < yMax; y++) { push(0, y); push(w-1, y); }
+  while (qh < qt) { const k = q[qh++], x = k % w, y = (k / w) | 0;
+    if (x > 0) push(x-1, y); if (x < w-1) push(x+1, y); if (y > 0) push(x, y-1); if (y < h-1) push(x, y+1); }
+  for (let k = 0; k < w*h; k++) if (seen[k]) p[k*4+3] = 0;
+  // feather: pixels touching the background get half alpha
+  for (let y = 1; y < h-1; y++) for (let x = 1; x < w-1; x++) { const k = y*w+x; if (!seen[k] && (seen[k-1]||seen[k+1]||seen[k-w]||seen[k+w])) p[k*4+3] = 140; }
+  g.putImageData(d, 0, 0);
+  c.style.cssText = 'height:420px;margin:6px'; document.body.appendChild(c);
+  if (location.search.includes('save')) await fetch('/' + id, { method: 'POST', body: c.toDataURL('image/png') });
+}
+(async () => { for (const id of ids) await cut(id); document.title = 'done'; })();
+</script>
