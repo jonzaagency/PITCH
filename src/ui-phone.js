@@ -195,7 +195,7 @@
         ['⚖️', 'Judge them', 'Did the Peddler nail the SCREW!? Did the Prospect pull off the challenge? (+' + U.money(E.CHALLENGE_BONUS) + ' to them.)'],
         ['🙅', 'Send objections', 'In Objections + Close, vote funny objections onto the Prospect’s phone. They act them out.']];
       const decks = {
-        peddler: [['🧪', 'Creation Lab · ' + mm(t.lab), 'Spin for an <b>Item</b> and a <b>Function</b> (or pick your own), then name and sketch your invention.'],
+        peddler: [['🧪', 'Creation Lab · ' + mm(t.lab), 'Line up an <b>Item</b> and a <b>Function</b> on the reels (scroll, tap or spin), then name and sketch your invention.'],
           ['🎤', 'The Pitch · ' + mm(t.pitch), 'Get to know the Prospect and sell to them, all at once. You start with just their first name and a fun fact.'],
           ['💵', 'Facts pay', 'Every hidden fact you learn: <b>+$5</b>. Guess their secret: <b>+$25</b>. Stuck? A 💡 hint costs <b>$10</b>.'],
           ['🔩', 'SCREW!', 'The Prospect (once) and the Screwers (up to ' + E.INV_SCREW_MAX + ') can interrupt. You get <b>' + t.screw + ' seconds</b> to roll with it.'],
@@ -238,68 +238,66 @@
       return top + (nr ? '<section class="next-role rb-bg-' + nr + '"><span class="eyebrow">Next round you are</span><h2>' + (nr === 'sitout' ? 'Sitting out' : 'the ' + esc(U.roleName(nr))) + '</h2><p class="muted">The Host can still change this.</p></section>' : '') + shop() + prefs() + wallet();
     }
 
-    // ---------- spin wheels for the Peddler's Item and Function ----------
-    // st.wheelAng[deck] is where each wheel rests (degrees, clockwise); st.spin[deck] is a spin in flight.
-    st.wheelAng = { item: 0, func: 0 }; st.spin = {};
-    const WHEEL_N = () => (st.priv && st.priv.hand ? st.priv.hand.items.length : 6);
-    const ease = (x) => 1 - Math.pow(1 - x, 3);
-    function wheelAngle(deck) {
-      const sp = st.spin[deck];
-      if (!sp) return st.wheelAng[deck];
-      return sp.from + (sp.to - sp.from) * ease(Math.min(1, (performance.now() - sp.t0) / sp.dur));
+    // ---------- Price-is-Right style reels for the Peddler's Item and Function ----------
+    // Two vertical reels side by side. Whatever sits in the centre band is the pick. Scroll or drag a reel,
+    // tap a row, or spin it. Each reel repeats its six cards so it can spin through several loops.
+    const REEL_ROW = 64, REEL_COPIES = 7, reelInit = new WeakSet();
+    st.spin = {};
+    const reelList = (deck) => (deck === 'item' ? st.priv.hand.items : st.priv.hand.functions);
+    function reel(deck, list, locked) {
+      const rows = [];
+      for (let c = 0; c < REEL_COPIES; c++) list.forEach((t, i) => rows.push('<div class="reel-row" data-act="reelTap" data-deck="' + deck + '" data-i="' + (c * list.length + i) + '"><span>' + esc(t) + '</span></div>'));
+      return '<div class="reel-col rc-' + deck + '"><div class="reel-k">' + (deck === 'item' ? 'Item' : 'Function') + '</div>' +
+        '<div class="reel-win"><div class="reel" data-reel="' + deck + '" data-key="reel-' + deck + '-' + st.pub.round.n + '">' + rows.join('') + '</div><i class="reel-band"></i></div>' +
+        '<button class="btn sm ' + (deck === 'item' ? 'gold' : 'sky') + '" data-act="spin" data-deck="' + deck + '"' + (locked ? ' disabled' : '') + '>🎡 Spin</button></div>';
     }
-    function underPointer(deck, ang) { const n = WHEEL_N(), w = 360 / n; return ((Math.round(((-ang % 360) + 360) % 360 / w) % n) + n) % n; }
-    function wheelSVG(deck, ang) {
-      const n = WHEEL_N(), w = 360 / n, cols = deck === 'item' ? ['#f0c35a', '#f7dc93'] : ['#8d98f2', '#bcc2fa'];
-      let g = '';
-      for (let i = 0; i < n; i++) {
-        const a0 = (i * w - w / 2 - 90) * Math.PI / 180, a1 = (i * w + w / 2 - 90) * Math.PI / 180, am = (i * w - 90) * Math.PI / 180;
-        g += '<path d="M0 0 L' + (96 * Math.cos(a0)).toFixed(1) + ' ' + (96 * Math.sin(a0)).toFixed(1) + ' A96 96 0 0 1 ' + (96 * Math.cos(a1)).toFixed(1) + ' ' + (96 * Math.sin(a1)).toFixed(1) + 'Z" fill="' + cols[i % 2] + '" stroke="#1a1230" stroke-width="3"/>' +
-          '<text x="' + (62 * Math.cos(am)).toFixed(1) + '" y="' + (62 * Math.sin(am) + 9).toFixed(1) + '" text-anchor="middle" font-size="26" font-weight="800" fill="#1a1230">' + (i + 1) + '</text>';
-      }
-      return '<svg class="wh-disc" viewBox="-100 -100 200 200" style="transform:rotate(' + ang.toFixed(1) + 'deg)">' + g + '<circle r="14" fill="#1a1230"/></svg>';
+    function markMid(el) { const i = Math.round(el.scrollTop / REEL_ROW); for (let j = 0; j < el.children.length; j++) el.children[j].classList.toggle('mid', j === i); }
+    /** Put each reel on the current pick the first time it appears, and keep the centre row lit after redraws. */
+    function mountReels() {
+      root.querySelectorAll('[data-reel]').forEach((el) => {
+        if (!reelInit.has(el)) {
+          reelInit.add(el);
+          const deck = el.dataset.reel, n = reelList(deck).length, k = st.priv.invention[deck];
+          el.scrollTop = (Math.floor(REEL_COPIES / 2) * n + (k == null ? Math.floor(Math.random() * n) : k)) * REEL_ROW;
+        }
+        markMid(el);
+      });
     }
-    /** One deck's wheel: a ticker showing the option under the pointer, the wheel, and a Spin button. */
-    function wheel(deck, list, chosen, locked) {
-      const ang = wheelAngle(deck), spinning = !!st.spin[deck];
-      const shown = spinning ? list[underPointer(deck, ang)] : chosen != null ? list[chosen] : null;
-      return '<div class="wheelbox sp-' + deck + (spinning ? ' turning' : '') + '" data-wheel="' + deck + '">' +
-        '<div class="wh-ticker">' + (shown ? (spinning ? '' : '<b>✓</b> ') + esc(shown) : '<span class="muted">Spin the wheel, or tap a card below</span>') + '</div>' +
-        '<div class="wh-row"><div class="wh">' + wheelSVG(deck, ang) + '<i class="wh-ptr"></i></div>' +
-        '<button class="btn ' + (deck === 'item' ? 'gold' : 'sky') + ' wh-btn" data-act="spin" data-deck="' + deck + '"' + (spinning || locked ? ' disabled' : '') + '>🎡 ' + (chosen != null ? 'Spin again' : 'Spin') + '</button></div></div>';
+    /** A reel came to rest: re-centre it on the middle copy and send the pick. */
+    function settle(el) {
+      const deck = el.dataset.reel, n = reelList(deck).length, raw = Math.round(el.scrollTop / REEL_ROW), k = ((raw % n) + n) % n;
+      const mid = Math.floor(REEL_COPIES / 2) * n + k;
+      if (raw !== mid) { el.style.scrollSnapType = 'none'; el.scrollTop = mid * REEL_ROW; el.style.scrollSnapType = ''; }
+      markMid(el);
+      if (st.priv.labDone || st.priv.invention[deck] === k) return;
+      st.priv.invention[deck] = k; // optimistic
+      send({ type: 'invention', [deck]: k });
+      if (navigator.vibrate) navigator.vibrate(30);
+      render();
     }
+    const el0 = (deck) => root.querySelector('[data-reel="' + deck + '"]');
     function spin(deck, delay) {
-      const n = WHEEL_N(), w = 360 / n, k = Math.floor(Math.random() * n), from = st.wheelAng[deck];
-      const target = -k * w + (Math.random() - 0.5) * w * 0.6;
-      const to = from + 360 * 5 + ((((target - from) % 360) + 360) % 360);
-      st.spin[deck] = { from, to, k, t0: performance.now() + (delay || 0), dur: 3200 };
-      tickWheels();
-    }
-    let wheelRaf = 0;
-    function tickWheels() {
-      if (wheelRaf) return;
-      const step = () => {
-        wheelRaf = 0;
-        const now = performance.now();
-        Object.keys(st.spin).forEach((deck) => {
-          const sp = st.spin[deck], el = root.querySelector('[data-wheel="' + deck + '"]');
-          const ang = wheelAngle(deck), list = deck === 'item' ? st.priv.hand.items : st.priv.hand.functions;
-          if (el) {
-            el.querySelector('.wh-disc').style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
-            el.querySelector('.wh-ticker').textContent = list[underPointer(deck, ang)];
-          }
-          if (now - sp.t0 >= sp.dur) {
-            st.wheelAng[deck] = sp.to % 360; delete st.spin[deck];
-            st.priv.invention[deck] = sp.k; // optimistic, like tapping a card
-            send({ type: 'invention', [deck]: sp.k });
-            if (navigator.vibrate) navigator.vibrate(40);
-            render();
-          }
-        });
-        if (Object.keys(st.spin).length) wheelRaf = requestAnimationFrame(step);
+      const el = root.querySelector('[data-reel="' + deck + '"]');
+      if (!el || st.spin[deck]) return;
+      const n = reelList(deck).length, k = Math.floor(Math.random() * n), curK = ((Math.round(el.scrollTop / REEL_ROW) % n) + n) % n;
+      const from = (n + curK) * REEL_ROW, to = (4 * n + k) * REEL_ROW, t0 = performance.now() + (delay || 0), dur = 2600;
+      st.spin[deck] = true;
+      el.style.scrollSnapType = 'none'; el.scrollTop = from;
+      const step = (now) => {
+        const x = Math.max(0, Math.min(1, (now - t0) / dur));
+        el.scrollTop = from + (to - from) * (1 - Math.pow(1 - x, 3));
+        markMid(el);
+        if (x < 1) requestAnimationFrame(step);
+        else { el.style.scrollSnapType = ''; delete st.spin[deck]; settle(el); }
       };
-      wheelRaf = requestAnimationFrame(step);
+      requestAnimationFrame(step);
     }
+    root.addEventListener('scroll', (e) => {
+      const el = e.target;
+      if (!el.dataset || !el.dataset.reel || st.spin[el.dataset.reel]) return;
+      markMid(el);
+      clearTimeout(el._settle); el._settle = setTimeout(() => settle(el), 180);
+    }, true);
 
     function peddlerLab() {
       const p = st.priv, inv = p.invention, h = p.hand;
@@ -316,16 +314,14 @@
             (pool.length ? '<button class="btn violet" data-act="knowGo">Make the call</button>' : '<p class="muted">Nobody else has opted in as a Prospect.</p>') + ' <button class="btn ghost" data-act="chooser" data-c="">Cancel</button>'
             : '<button class="btn violet" data-act="chooser" data-c="know">Use I KNOW PEOPLE</button>') + '</section>';
       }
-      const busy = Object.keys(st.spin).length > 0;
-      return '<section class="lab-steps"><h2>Creation Lab</h2><p class="muted">Spin for one Item and one Function (or tap your own), name it, and sketch how it works.</p>' +
+      const busy = Object.keys(st.spin).length > 0, it = inv.item != null ? h.items[inv.item] : null, fn = inv.func != null ? h.functions[inv.func] : null;
+      return '<section class="lab-steps"><h2>Creation Lab</h2><p class="muted">Scroll, tap or spin the reels to match an Item with a Function. Then name it and sketch how it works.</p>' +
+        '<h4>1. Build your product</h4><div class="reels">' + reel('item', h.items, p.labDone) + reel('func', h.functions, p.labDone) + '</div>' +
+        '<div class="combo">' + (it && fn ? '<b>' + esc(it) + '</b> that <i>' + esc(fn.charAt(0).toLowerCase() + fn.slice(1)) + '</i>' : '<span class="muted">Line them up in the middle band.</span>') + '</div>' +
         '<button class="btn violet surprise" data-act="surprise"' + (busy || p.labDone ? ' disabled' : '') + '>🎲 Surprise me: spin both</button>' +
-        '<h4>1. Item</h4>' + wheel('item', h.items, inv.item, p.labDone) +
-        '<div class="hand">' + h.items.map((t, i) => card('item', 'Item ' + (i + 1), t, 'pick', i, inv.item === i)).join('') + '</div>' +
-        '<h4>2. Function</h4>' + wheel('func', h.functions, inv.func, p.labDone) +
-        '<div class="hand">' + h.functions.map((t, i) => card('func', 'Function ' + (i + 1), t, 'pick', i, inv.func === i)).join('') + '</div>' +
-        '<h4>3. Name it</h4><label class="field"><span>Product name</span><input id="inv-name" maxlength="40" data-draft="' + k + '-name" data-sync="name" value="' + esc(name) + '" placeholder="The Toast-o-Tron 3000" autocomplete="off"></label>' +
+        '<h4>2. Name it</h4><label class="field"><span>Product name</span><input id="inv-name" maxlength="40" data-draft="' + k + '-name" data-sync="name" value="' + esc(name) + '" placeholder="The Toast-o-Tron 3000" autocomplete="off"></label>' +
         '<label class="field"><span>Slogan (optional)</span><input id="inv-slogan" maxlength="90" data-draft="' + k + '-slogan" data-sync="slogan" value="' + esc(slogan) + '" placeholder="Breakfast, but smarter." autocomplete="off"></label>' +
-        '<h4>4. Sketch it</h4><p class="muted">Show how it works. Talent is not judged; using the drawing in your pitch is.</p><div class="pad-host" data-keep="' + k + '-sketch" data-pad="' + k + '-sketch"></div>' +
+        '<h4>3. Sketch it</h4><p class="muted">Show how it works. Talent is not judged; using the drawing in your pitch is.</p><div class="pad-host" data-keep="' + k + '-sketch" data-pad="' + k + '-sketch"></div>' +
         (p.labDone ? '<p class="ok center">Ready ✓ Waiting for the others…</p><button class="btn ghost" data-act="unready">Keep editing</button>' : '<button class="btn gold big" data-act="labDone">I’m ready</button>') + '</section>' + nepo;
     }
 
@@ -664,7 +660,7 @@
 
     function render() {
       U.morph(root, '<div class="phone">' + header() + banners() + '<main class="ph-body" data-key="pb-' + (st.pub ? st.pub.phase + '-' + (st.priv && st.priv.role) : 'x') + '">' + body() + '</main>' + secretBar() + screwPop() + (objectPop() || challengePop()) + '</div>');
-      mountPads();
+      mountPads(); mountReels();
       // keep the character cards on the card the player was reading (a new phase, or the page moving
       // things around, would otherwise snap them back to the first card)
       root.querySelectorAll('[data-swipe]').forEach((el) => {
@@ -768,8 +764,9 @@
       if (a === 'ask') st.confirm = d.ck;
       else if (a === 'cancel') st.confirm = null;
       else if (a === 'chooser') st.chooser = d.c || null;
-      else if (a === 'spin') { if (!st.spin[d.deck]) spin(d.deck); }
-      else if (a === 'surprise') { if (!st.spin.item && !st.spin.func) { spin('item'); spin('func', 700); } }
+      else if (a === 'spin') { spin(d.deck); return; }
+      else if (a === 'surprise') { spin('item'); spin('func', 500); return; }
+      else if (a === 'reelTap') { const el = el0(d.deck); if (el && !st.spin[d.deck]) el.scrollTo({ top: Number(d.i) * REEL_ROW, behavior: 'smooth' }); return; }
       else if (a === 'pick') {
         const field = { item: 'item', func: 'func' }[d.deck];
         if (st.spin[field]) return;
