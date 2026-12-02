@@ -180,43 +180,47 @@
     }
 
     // ---------- screens ----------
-    /** Role briefing: what this player does this round. The Host can turn it off for veterans. */
+    /** Role briefing: what this player does this round, as a short deck of cards to flip through
+     *  (swipe, tap a card, or use the arrows). The Host can turn briefings off for veterans. */
     function briefScreen() {
       const v = st.pub, p = st.priv, r = v.round, t = v.settings.timers;
       const mm = (sec) => U.fmtTime(sec * 1000);
       const done = r.briefed && r.briefed[p.pid];
-      const items = {
-        peddler: ['<b>Creation Lab (' + mm(t.lab) + '):</b> pick one Item and one Function card, name your invention, and sketch how it works.',
-          '<b>The Pitch (' + mm(t.pitch) + '):</b> get to know the Prospect and sell to them, all in one go. You only see their first name and fun fact. Every hidden fact you learn (age, relationship, family, job, what they want, what worries them) earns <b>+$5</b> from the Investors, and guessing their secret is <b>$25</b>. Stuck? A 💡 hint costs <b>$10</b>.',
-          '<b>SCREW!</b> The Prospect (once) and the Investors (up to ' + E.INV_SCREW_MAX + ' times) can interrupt you. You get ' + t.screw + ' seconds to respond, then the table votes on how you did.',
-          '<b>Objections + Close (' + mm(t.close) + '):</b> answer every objection, then clearly ask for the sale.',
-          'Investors score you in six categories, $0–$50 each.'],
-        prospect: ['<b>Be yourself, with a twist.</b> Your character sheet is below. Tap any fact for a line you can say.',
-          '<b>Answer in character</b> and make the Peddler work for each fact. One clue per question.',
-          '<b>Hint at your secret.</b> When they say it out loud, tap <b>They found my secret!</b>',
-          '<b>Keep your eyes up.</b> Your phone only buzzes for a SCREW! card or a challenge (+' + U.money(E.CHALLENGE_BONUS) + ').'],
-        philScore: ['<b>You’re a Scorer.</b> Keep your eyes on the Peddler.',
-          '<b>During the pitch:</b> your phone shows the Prospect’s hidden facts. Each time the Peddler finds one out, tap it to award <b>+$5</b>.'].concat(
-          v.settings.sleuth ? ['<b>Secret Sleuth:</b> guess the Prospect’s secret for <b>$10</b>. Lock it in before the Peddler finds it!'] : [],
-          ['<b>Then score</b> six categories, $0–$50 each, and reward the Prospect up to $25 for role-play.']),
-        philScrew: ['<b>You’re a Screwer.</b> Your job is trouble.',
-          '<b>During the pitch:</b> vote SCREW! cards onto the Peddler (up to ' + E.INV_SCREW_MAX + ') and secret challenges onto the Prospect (up to ' + E.CHALLENGE_MAX + '), like “answer in a British accent.”',
-          '<b>Judge them:</b> did the Peddler nail the SCREW!? Did the Prospect pull off the challenge? (+' + U.money(E.CHALLENGE_BONUS) + ' to them if so.)',
-          '<b>In Objections + Close,</b> vote funny objections onto the Prospect’s phone.',
-          'The Scorers handle the money, so you can sit back during scoring.'],
-        phil: ['<b>During the pitch you keep score:</b> your phone shows the Prospect’s hidden facts. Each time the Peddler finds one out, tap it to award <b>+$5</b>.',
-          '<b>Make trouble:</b> vote SCREW! cards onto the Peddler (up to ' + E.INV_SCREW_MAX + '), and secret challenges onto the Prospect (up to ' + E.CHALLENGE_MAX + '), like “answer in a British accent.”',
-          '<b>Judge everything:</b> did the Peddler nail the SCREW!? Did the Prospect pull off the challenge? (+' + U.money(E.CHALLENGE_BONUS) + ' to them if so.)',
-          '<b>Send objections:</b> during Objections + Close, vote funny objections onto the Prospect’s phone. They have to act them out.',
-          '<b>Then score</b> six categories, $0–$50 each: Invention, Ingenuity, Fact-Finding, Overcoming Objections, Overall Pitch, The Close.',
-          '<b>Reward the Prospect</b> up to $25 for role-play.'].concat(
-          v.settings.sleuth ? ['<b>Secret Sleuth:</b> during the pitch, guess the Prospect’s secret for <b>$10</b>. Lock it in before the Peddler finds it!'] : [],
-          v.settings.trimOutliers && r.phils.length >= E.OUTLIER_MIN_CARDS ? ['Score fairly: a scorecard way out of line with the room gets set aside.'] : [])
-      }[p.role === 'phil' && p.crew === 'score' ? 'philScore' : p.role === 'phil' && p.crew === 'screw' ? 'philScrew' : p.role];
-      if (!items) return '<section class="hello"><h2>Sitting out this round</h2><p>Enjoy the show. You’ll be in the next one.</p></section>';
-      const title = p.role === 'phil' ? (p.crew === 'score' ? 'an Investor · Scorer' : p.crew === 'screw' ? 'an Investor · Screwer' : 'an Investor') : { peddler: 'the Peddler', prospect: 'the Prospect' }[p.role];
+      const scoreCards = [['👀', 'Watch the Peddler', 'Your phone shows the Prospect’s hidden facts. Each one the Peddler finds out, tap it: <b>+$5</b> for them.']].concat(
+        v.settings.sleuth ? [['🕵️', 'Secret Sleuth', 'Guess the Prospect’s secret for <b>$10</b>. Lock it in before the Peddler finds it!']] : [],
+        [['💯', 'Score the pitch', 'Six categories, <b>$0–$50</b> each: Invention, Ingenuity, Fact-Finding, Objections, Overall Pitch, The Close.'],
+          ['🎭', 'Reward the Prospect', 'Give the Prospect up to <b>$25</b> for great role-play.']]);
+      const screwCards = [['🔩', 'Vote SCREW! cards', 'Throw a curveball at the Peddler, up to ' + E.INV_SCREW_MAX + ' times. They get ' + t.screw + ' seconds to roll with it.'],
+        ['🤫', 'Send secret challenges', 'Like “answer in a British accent.” Up to ' + E.CHALLENGE_MAX + ' per round, straight to the Prospect’s phone.'],
+        ['⚖️', 'Judge them', 'Did the Peddler nail the SCREW!? Did the Prospect pull off the challenge? (+' + U.money(E.CHALLENGE_BONUS) + ' to them.)'],
+        ['🙅', 'Send objections', 'In Objections + Close, vote funny objections onto the Prospect’s phone. They act them out.']];
+      const decks = {
+        peddler: [['🧪', 'Creation Lab · ' + mm(t.lab), 'Spin for an <b>Item</b> and a <b>Function</b> (or pick your own), then name and sketch your invention.'],
+          ['🎤', 'The Pitch · ' + mm(t.pitch), 'Get to know the Prospect and sell to them, all at once. You start with just their first name and a fun fact.'],
+          ['💵', 'Facts pay', 'Every hidden fact you learn: <b>+$5</b>. Guess their secret: <b>+$25</b>. Stuck? A 💡 hint costs <b>$10</b>.'],
+          ['🔩', 'SCREW!', 'The Prospect (once) and the Screwers (up to ' + E.INV_SCREW_MAX + ') can interrupt. You get <b>' + t.screw + ' seconds</b> to roll with it.'],
+          ['🤝', 'Objections + Close · ' + mm(t.close), 'Answer every objection, then clearly ask for the sale.'],
+          ['🏆', 'Get paid', 'The Scorers rate you in six categories, <b>$0–$50</b> each.']],
+        prospect: [['🎭', 'Be yourself, with a twist', 'Same first name, brand-new life story. Your character sheet is below: tap a fact for a line to say.'],
+          ['🧩', 'Make them work', 'Answer in character, one clue per question. Make the Peddler earn every fact.'],
+          ['🔒', 'Your secret', 'Drop hints, never just say it. When they guess it, tap <b>They found my secret!</b>'],
+          ['📱', 'Eyes up', 'Your phone only buzzes for a SCREW! card or a secret challenge (+' + U.money(E.CHALLENGE_BONUS) + ' if you pull it off).']],
+        philScore: [['🟢', 'You’re a Scorer', 'You handle the money. The Screwers handle the trouble.']].concat(scoreCards),
+        philScrew: [['🔴', 'You’re a Screwer', 'Your job is trouble. The Scorers handle the money, so relax during scoring.']].concat(screwCards),
+        phil: [['💼', 'You’re an Investor', 'This round you keep score <b>and</b> make trouble.']].concat(scoreCards.slice(0, 1), screwCards, scoreCards.slice(1),
+          v.settings.trimOutliers && r.phils.length >= E.OUTLIER_MIN_CARDS ? [['⚖️', 'Score fairly', 'A scorecard way out of line with the room gets set aside.']] : [])
+      };
+      const deck = decks[p.role === 'phil' && p.crew === 'score' ? 'philScore' : p.role === 'phil' && p.crew === 'screw' ? 'philScrew' : p.role];
+      if (!deck) return '<section class="hello"><h2>Sitting out this round</h2><p>Enjoy the show. You’ll be in the next one.</p></section>';
+      const title = p.role === 'phil' ? (p.crew === 'score' ? 'a Scorer' : p.crew === 'screw' ? 'a Screwer' : 'an Investor') : { peddler: 'the Peddler', prospect: 'the Prospect' }[p.role];
+      const n = deck.length, idx = Math.min(st.cardIdx, n - 1), tone = p.role === 'phil' ? 'crew-' + (p.crew || 'both') : 'rc-' + p.role;
+      const cards = deck.map((c, i) => '<div class="ccard rcard ' + tone + '" data-act="cardGo" data-dir="' + (i < n - 1 ? 1 : 0) + '"><span class="rc-n">' + (i + 1) + ' / ' + n + '</span>' +
+        '<div class="rc-icon">' + c[0] + '</div><h3>' + c[1] + '</h3><p>' + c[2] + '</p>' + (i < n - 1 ? '<span class="cc-next">Tap or swipe ›</span>' : '<span class="cc-next">That’s it!</span>') + '</div>');
       return '<section class="brief-card rb-bg-' + p.role + '"><span class="eyebrow">This round you are</span><h2>' + title + '</h2>' +
-        '<ul class="brief-list">' + items.map((x) => '<li>' + x + '</li>').join('') + '</ul>' +
+        '<div class="cards-wrap"><div class="swipe" data-swipe="1" data-key="brief-' + r.n + '">' + cards.join('') + '</div>' +
+        '<div class="cards-nav"><button type="button" class="btn ghost sm" data-act="cardGo" data-dir="-1" aria-label="Previous card"' + (idx ? '' : ' disabled') + '>‹</button>' +
+        '<div class="dots">' + deck.map((_, i) => '<i class="' + (i === idx ? 'on' : '') + '"></i>').join('') + '</div>' +
+        '<button type="button" class="btn ghost sm" data-act="cardGo" data-dir="1" aria-label="Next card"' + (idx < n - 1 ? '' : ' disabled') + '>›</button></div></div>' +
         (done ? '<p class="ok center">Ready ✓ Waiting for the others…</p>' : '<button class="btn gold big" data-act="briefed">Got it</button>') + '</section>' +
         (p.role === 'prospect' && p.profile ? charSheet() : '');
     }
@@ -234,6 +238,69 @@
       return top + (nr ? '<section class="next-role rb-bg-' + nr + '"><span class="eyebrow">Next round you are</span><h2>' + (nr === 'sitout' ? 'Sitting out' : 'the ' + esc(U.roleName(nr))) + '</h2><p class="muted">The Host can still change this.</p></section>' : '') + shop() + prefs() + wallet();
     }
 
+    // ---------- spin wheels for the Peddler's Item and Function ----------
+    // st.wheelAng[deck] is where each wheel rests (degrees, clockwise); st.spin[deck] is a spin in flight.
+    st.wheelAng = { item: 0, func: 0 }; st.spin = {};
+    const WHEEL_N = () => (st.priv && st.priv.hand ? st.priv.hand.items.length : 6);
+    const ease = (x) => 1 - Math.pow(1 - x, 3);
+    function wheelAngle(deck) {
+      const sp = st.spin[deck];
+      if (!sp) return st.wheelAng[deck];
+      return sp.from + (sp.to - sp.from) * ease(Math.min(1, (performance.now() - sp.t0) / sp.dur));
+    }
+    function underPointer(deck, ang) { const n = WHEEL_N(), w = 360 / n; return ((Math.round(((-ang % 360) + 360) % 360 / w) % n) + n) % n; }
+    function wheelSVG(deck, ang) {
+      const n = WHEEL_N(), w = 360 / n, cols = deck === 'item' ? ['#f0c35a', '#f7dc93'] : ['#8d98f2', '#bcc2fa'];
+      let g = '';
+      for (let i = 0; i < n; i++) {
+        const a0 = (i * w - w / 2 - 90) * Math.PI / 180, a1 = (i * w + w / 2 - 90) * Math.PI / 180, am = (i * w - 90) * Math.PI / 180;
+        g += '<path d="M0 0 L' + (96 * Math.cos(a0)).toFixed(1) + ' ' + (96 * Math.sin(a0)).toFixed(1) + ' A96 96 0 0 1 ' + (96 * Math.cos(a1)).toFixed(1) + ' ' + (96 * Math.sin(a1)).toFixed(1) + 'Z" fill="' + cols[i % 2] + '" stroke="#1a1230" stroke-width="3"/>' +
+          '<text x="' + (62 * Math.cos(am)).toFixed(1) + '" y="' + (62 * Math.sin(am) + 9).toFixed(1) + '" text-anchor="middle" font-size="26" font-weight="800" fill="#1a1230">' + (i + 1) + '</text>';
+      }
+      return '<svg class="wh-disc" viewBox="-100 -100 200 200" style="transform:rotate(' + ang.toFixed(1) + 'deg)">' + g + '<circle r="14" fill="#1a1230"/></svg>';
+    }
+    /** One deck's wheel: a ticker showing the option under the pointer, the wheel, and a Spin button. */
+    function wheel(deck, list, chosen, locked) {
+      const ang = wheelAngle(deck), spinning = !!st.spin[deck];
+      const shown = spinning ? list[underPointer(deck, ang)] : chosen != null ? list[chosen] : null;
+      return '<div class="wheelbox sp-' + deck + (spinning ? ' turning' : '') + '" data-wheel="' + deck + '">' +
+        '<div class="wh-ticker">' + (shown ? (spinning ? '' : '<b>✓</b> ') + esc(shown) : '<span class="muted">Spin the wheel, or tap a card below</span>') + '</div>' +
+        '<div class="wh-row"><div class="wh">' + wheelSVG(deck, ang) + '<i class="wh-ptr"></i></div>' +
+        '<button class="btn ' + (deck === 'item' ? 'gold' : 'sky') + ' wh-btn" data-act="spin" data-deck="' + deck + '"' + (spinning || locked ? ' disabled' : '') + '>🎡 ' + (chosen != null ? 'Spin again' : 'Spin') + '</button></div></div>';
+    }
+    function spin(deck, delay) {
+      const n = WHEEL_N(), w = 360 / n, k = Math.floor(Math.random() * n), from = st.wheelAng[deck];
+      const target = -k * w + (Math.random() - 0.5) * w * 0.6;
+      const to = from + 360 * 5 + ((((target - from) % 360) + 360) % 360);
+      st.spin[deck] = { from, to, k, t0: performance.now() + (delay || 0), dur: 3200 };
+      tickWheels();
+    }
+    let wheelRaf = 0;
+    function tickWheels() {
+      if (wheelRaf) return;
+      const step = () => {
+        wheelRaf = 0;
+        const now = performance.now();
+        Object.keys(st.spin).forEach((deck) => {
+          const sp = st.spin[deck], el = root.querySelector('[data-wheel="' + deck + '"]');
+          const ang = wheelAngle(deck), list = deck === 'item' ? st.priv.hand.items : st.priv.hand.functions;
+          if (el) {
+            el.querySelector('.wh-disc').style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+            el.querySelector('.wh-ticker').textContent = list[underPointer(deck, ang)];
+          }
+          if (now - sp.t0 >= sp.dur) {
+            st.wheelAng[deck] = sp.to % 360; delete st.spin[deck];
+            st.priv.invention[deck] = sp.k; // optimistic, like tapping a card
+            send({ type: 'invention', [deck]: sp.k });
+            if (navigator.vibrate) navigator.vibrate(40);
+            render();
+          }
+        });
+        if (Object.keys(st.spin).length) wheelRaf = requestAnimationFrame(step);
+      };
+      wheelRaf = requestAnimationFrame(step);
+    }
+
     function peddlerLab() {
       const p = st.priv, inv = p.invention, h = p.hand;
       const k = 'r' + st.pub.round.n;
@@ -249,9 +316,13 @@
             (pool.length ? '<button class="btn violet" data-act="knowGo">Make the call</button>' : '<p class="muted">Nobody else has opted in as a Prospect.</p>') + ' <button class="btn ghost" data-act="chooser" data-c="">Cancel</button>'
             : '<button class="btn violet" data-act="chooser" data-c="know">Use I KNOW PEOPLE</button>') + '</section>';
       }
-      return '<section class="lab-steps"><h2>Creation Lab</h2><p class="muted">Pick one Item and one Function, name it, and sketch how it works.</p>' +
-        '<h4>1. Item</h4><div class="hand">' + h.items.map((t, i) => card('item', 'Item', t, 'pick', i, inv.item === i)).join('') + '</div>' +
-        '<h4>2. Function</h4><div class="hand">' + h.functions.map((t, i) => card('func', 'Function', t, 'pick', i, inv.func === i)).join('') + '</div>' +
+      const busy = Object.keys(st.spin).length > 0;
+      return '<section class="lab-steps"><h2>Creation Lab</h2><p class="muted">Spin for one Item and one Function (or tap your own), name it, and sketch how it works.</p>' +
+        '<button class="btn violet surprise" data-act="surprise"' + (busy || p.labDone ? ' disabled' : '') + '>🎲 Surprise me: spin both</button>' +
+        '<h4>1. Item</h4>' + wheel('item', h.items, inv.item, p.labDone) +
+        '<div class="hand">' + h.items.map((t, i) => card('item', 'Item ' + (i + 1), t, 'pick', i, inv.item === i)).join('') + '</div>' +
+        '<h4>2. Function</h4>' + wheel('func', h.functions, inv.func, p.labDone) +
+        '<div class="hand">' + h.functions.map((t, i) => card('func', 'Function ' + (i + 1), t, 'pick', i, inv.func === i)).join('') + '</div>' +
         '<h4>3. Name it</h4><label class="field"><span>Product name</span><input id="inv-name" maxlength="40" data-draft="' + k + '-name" data-sync="name" value="' + esc(name) + '" placeholder="The Toast-o-Tron 3000" autocomplete="off"></label>' +
         '<label class="field"><span>Slogan (optional)</span><input id="inv-slogan" maxlength="90" data-draft="' + k + '-slogan" data-sync="slogan" value="' + esc(slogan) + '" placeholder="Breakfast, but smarter." autocomplete="off"></label>' +
         '<h4>4. Sketch it</h4><p class="muted">Show how it works. Talent is not judged; using the drawing in your pitch is.</p><div class="pad-host" data-keep="' + k + '-sketch" data-pad="' + k + '-sketch"></div>' +
@@ -697,8 +768,11 @@
       if (a === 'ask') st.confirm = d.ck;
       else if (a === 'cancel') st.confirm = null;
       else if (a === 'chooser') st.chooser = d.c || null;
+      else if (a === 'spin') { if (!st.spin[d.deck]) spin(d.deck); }
+      else if (a === 'surprise') { if (!st.spin.item && !st.spin.func) { spin('item'); spin('func', 700); } }
       else if (a === 'pick') {
         const field = { item: 'item', func: 'func' }[d.deck];
+        if (st.spin[field]) return;
         st.priv.invention[field] = Number(d.idx); // optimistic
         send({ type: 'invention', [field]: Number(d.idx) });
       } else if (a === 'labDone') {
@@ -729,7 +803,7 @@
       else if (a === 'screwOpen') { const i = Number(d.idx); st.screwOpen = st.screwOpen === i ? null : i; st.confirm = null; }
       else if (a === 'cardGo') {
         const sw = root.querySelector('[data-swipe]');
-        if (sw) sw.scrollBy({ left: Number(d.dir) * sw.clientWidth, behavior: 'smooth' });
+        if (sw && Number(d.dir)) sw.scrollBy({ left: Number(d.dir) * sw.clientWidth, behavior: 'smooth' });
         return;
       }
       else if (a === 'hint') { send({ type: 'hint', target: d.target }); st.confirm = null; }

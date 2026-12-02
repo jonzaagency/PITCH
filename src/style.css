@@ -674,6 +674,17 @@ input[type=range] { width: 100%; accent-color: var(--gold); height: 34px; }
 .cc-rule { margin-top: auto; padding: 10px 12px; border-radius: 12px; background: var(--ink); font-size: 0.92rem; }
 .cc-rule b { color: var(--mint); }
 .cc-tipsc { border-top-color: var(--gold); }
+/* role briefing cards */
+.rcard { position: relative; min-height: 250px; cursor: pointer; justify-content: center; text-align: center; align-items: center; gap: 8px; }
+.rcard .rc-n { position: absolute; top: 10px; right: 14px; color: var(--muted); font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.rcard .rc-icon { font-size: 3rem; line-height: 1; }
+.rcard h3 { font-family: var(--display); font-weight: 400; font-size: 1.5rem; line-height: 1.1; margin: 0; color: var(--cream); }
+.rcard p { margin: 0; font-size: 1.08rem; line-height: 1.35; max-width: 24em; }
+.rcard p b { color: var(--gold); }
+.rcard .cc-next { margin-top: 6px; }
+.rcard.rc-peddler { border-top-color: var(--gold); } .rcard.rc-prospect { border-top-color: var(--sky); }
+.rcard.crew-score { border-top-color: var(--mint); } .rcard.crew-screw { border-top-color: var(--red); } .rcard.crew-both { border-top-color: var(--violet, #cfa5f0); }
+.brief-card .cards-wrap { margin: 10px 0 14px; }
 .cards-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cards-nav .btn { min-width: 48px; font-size: 1.3rem; line-height: 1; }
 .cards-nav .btn:disabled { opacity: 0.3; }
@@ -857,3 +868,18 @@ input[type=text], input:not([type]), input[type=number], select, textarea { bord
 .sc-chip .btn.red { background: #fff; color: var(--red); }
 .crew-badge { white-space: nowrap; }
 .hello.crew-screw { border-top-color: var(--red); }
+
+/* Creation Lab spin wheels */
+.surprise { width: 100%; margin: 6px 0 4px; }
+.wheelbox { margin: 6px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.wh-ticker { min-height: 3.2em; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 12px; border-radius: 14px; background: var(--ink); border: 2px solid var(--inkline);
+  font-weight: 800; font-size: 1.15rem; line-height: 1.2; }
+.wh-ticker b { color: var(--mint); margin-right: 6px; }
+.sp-item .wh-ticker { color: var(--gold); } .sp-func .wh-ticker { color: var(--sky); }
+.wheelbox.turning .wh-ticker { font-style: italic; }
+.wh-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.wh { position: relative; width: 150px; height: 150px; flex: none; }
+.wh-disc { width: 150px; height: 150px; display: block; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35)); }
+.wh-ptr { position: absolute; left: 50%; top: -6px; margin-left: -11px; width: 0; height: 0; border: 11px solid transparent; border-top: 20px solid var(--cream); filter: drop-shadow(0 2px 0 #1a1230); }
+.wh-btn { min-width: 120px; }
+.btn.sky { background: var(--sky); color: var(--card-ink); box-shadow: 3px 3px 0 var(--inkline); }
