@@ -55,7 +55,7 @@
     function portfolio(v, id, extra) {
       const r = v.round, pr = r.profiles[id], n = pr.learned || 0;
       return '<article class="portfolio" data-key="pf-' + esc(id) + '"><div class="eyebrow">Prospect portfolio</div>' +
-        '<div class="pf-top">' + portrait(game.s.round, id) + '<div class="pf-id"><h2>' + esc(pr.name) + '</h2><p class="played-by">played by ' + esc(player(id).name) + '</p>' +
+        '<div class="pf-top">' + portrait(game.s.round, id) + '<div class="pf-id"><h2>' + esc(pr.full || pr.name) + '</h2>' +
         '<p class="bg"><b>Fun fact:</b> ' + esc(pr.background) + '</p></div></div>' +
         '<div class="pf-head"><h3>Hidden facts</h3><span class="pf-count">' + n + ' of ' + C.detailFields.length + ' found · +' + U.money(n * E.DETAIL_BONUS) + '</span></div>' +
         '<div class="pf-grid">' + C.detailFields.map((f) => pr[f.id] != null
@@ -143,17 +143,20 @@
         (v.roundNo ? '<div class="side-board"><h3>Session money</h3>' + leaderboard(v, 10) + '</div>' : '') + '</section>';
     }
 
+    /** The Investors on one crew ('score' or 'screw'); a lone Investor is on both. */
+    function crewIds(r, kind) { return r.phils.filter((id) => (r.crew || {})[id] === kind || (r.crew || {})[id] === 'both' || !(r.crew || {})[id]); }
     function brief(v) {
       const r = v.round, st = v.settings.timers;
-      const who = (ids, role) => '<div class="rcol rcol-' + role + '"><h3>' + (role === 'peddler' ? 'Peddler' : role === 'prospect' ? 'Prospect' : 'Investors') + '</h3>' +
+      const who = (ids, role, title) => '<div class="rcol rcol-' + role + '"><h3>' + (title || (role === 'peddler' ? 'Peddler' : role === 'prospect' ? 'Prospect' : 'Investors')) + '</h3>' +
         ids.map((id) => '<div class="rplayer" data-key="br-' + esc(id) + '">' + U.avatar(player(id), 'lg') + '<span>' + esc(player(id).name) + '</span>' + (r.briefed[id] ? '<span class="ok">Ready ✓</span>' : '') + '</div>').join('') + '</div>';
       const mm = (sec) => U.fmtTime(sec * 1000);
       return '<section class="brief"><div class="round-title"><h2>Check your phone for your role</h2><p class="muted">Read it, then tap “Got it.”</p></div>' +
-        '<div class="rcols">' + who([r.peddler], 'peddler') + who(r.prospects, 'prospect') + who(r.phils, 'phil') + '</div>' +
+        '<div class="rcols">' + who([r.peddler], 'peddler') + who(r.prospects, 'prospect') +
+          (r.phils.length > 1 ? who(crewIds(r, 'score'), 'phil', 'Scorers') + who(crewIds(r, 'screw'), 'phil rcol-screw', 'Screwers') : who(r.phils, 'phil', 'Investor')) + '</div>' +
         '<ol class="brief-steps"><li><b>Creation Lab</b> ' + mm(st.lab) + '<span>The Peddler invents; the Prospect draws their character.</span></li>' +
-        '<li><b>The Pitch</b> ' + mm(st.pitch) + '<span>The Peddler gets to know the Prospect and sells to them. Investors award ' + U.money(E.DETAIL_BONUS) + ' for every hidden fact learned; the secret is $25. The Prospect can SCREW! once; the Investors can SCREW! the Peddler and send the Prospect secret challenges.' + (v.settings.sleuth ? ' Investors also guess the secret.' : '') + '</span></li>' +
-        '<li><b>Objections + Close</b> ' + mm(st.close) + '<span>Final objections, then ask for the sale. Investors send funny objections to the Prospect.</span></li>' +
-        '<li><b>Money Reveal</b><span>Investors score six categories, $0–$50 each.</span></li></ol></section>';
+        '<li><b>The Pitch</b> ' + mm(st.pitch) + '<span>The Peddler gets to know the Prospect and sells to them. Scorers award ' + U.money(E.DETAIL_BONUS) + ' for every hidden fact learned; the secret is $25.' + (v.settings.sleuth ? ' Scorers also guess the secret.' : '') + ' Screwers SCREW! the Peddler and send the Prospect secret challenges.</span></li>' +
+        '<li><b>Objections + Close</b> ' + mm(st.close) + '<span>Final objections, then ask for the sale. Screwers send funny objections to the Prospect.</span></li>' +
+        '<li><b>Money Reveal</b><span>Scorers score six categories, $0–$50 each.</span></li></ol></section>';
     }
 
     function lab(v) {
@@ -162,7 +165,7 @@
         '<p>' + (r.labDone[r.peddler] ? '<span class="ok">Ready ✓</span>' : 'Choosing an Item and a Function, then sketching it.') + '</p></div></div>' +
         '<div class="lab-pros"><h3>The Prospect is drawing their character</h3><div class="lab-grid">' + r.prospects.map((id) =>
           '<div class="lab-p" data-key="lp-' + esc(id) + '">' + U.avatar(player(id), 'lg') + '<span>' + esc(player(id).name) + '</span>' + (r.labDone[id] ? '<span class="ok">Ready ✓</span>' : '<span class="muted">Drawing…</span>') + '</div>').join('') + '</div></div>' +
-        '<p class="center muted">Investors: you will score six categories, $0 to $50 each. Watch closely.</p></section>';
+        '<p class="center muted">Scorers: watch for facts and the secret. Screwers: get your SCREW! cards ready.</p></section>';
     }
 
     function disputes(v) {
@@ -211,7 +214,7 @@
         '<div class="duo-left">' + r.prospects.map((id) => portfolio(v, id, screwTag(v, id) + challengeTags(v, id))).join('') + '</div>' +
         '<div class="duo-right">' + inventionShow(v) + investorScrewTags(v) +
         '<p class="duo-call"><b>' + esc(player(r.peddler).name) + ':</b> get to know ' + esc(r.prospects.map((id) => r.profiles[id].name).join(', ')) + ', then sell it to them. ' +
-        '<b>Investors:</b> tap each fact on your phone the moment the Peddler learns it (+' + U.money(E.DETAIL_BONUS) + '), and vote SCREW!s and secret challenges onto the table.' + (v.settings.sleuth ? ' And guess the secret!' : '') + '</p>' +
+        '<b>Scorers:</b> tap each fact the moment the Peddler learns it (+' + U.money(E.DETAIL_BONUS) + ').' + (v.settings.sleuth ? ' Guess the secret!' : '') + ' <b>Screwers:</b> vote SCREW!s and secret challenges onto the table.</p>' +
         disputes(v) + '</div></section>';
     }
 
@@ -228,13 +231,17 @@
     function scoring(v) {
       const r = v.round;
       const confirmed = r.prospects.filter((id) => r.secrets[id] === 'confirmed').length;
-      return '<section class="scoring"><div class="round-title"><div class="eyebrow">Investors</div><h2>Score the pitch on your phone</h2><p class="muted">Six categories, $0 to $50 each. Score what you saw, not who you like.</p>' +
+      const live = (id) => (v.players.find((x) => x.id === id) || {}).connected;
+      let scorers = crewIds(r, 'score').filter(live);
+      if (!scorers.length) scorers = r.phils;
+      const inN = scorers.filter((id) => r.scorecardsIn.indexOf(id) >= 0).length;
+      return '<section class="scoring"><div class="round-title"><div class="eyebrow">Scorers</div><h2>Score the pitch on your phone</h2><p class="muted">Six categories, $0 to $50 each. Score what you saw, not who you like.</p>' +
         '</div>' +
-        '<div class="phil-grid">' + r.phils.map((id) => '<div class="phil' + (r.scorecardsIn.indexOf(id) >= 0 ? ' in' : '') + '" data-key="ph-' + esc(id) + '">' + U.avatar(player(id), 'lg') + '<span>' + esc(player(id).name) + '</span>' +
+        '<div class="phil-grid">' + scorers.map((id) => '<div class="phil' + (r.scorecardsIn.indexOf(id) >= 0 ? ' in' : '') + '" data-key="ph-' + esc(id) + '">' + U.avatar(player(id), 'lg') + '<span>' + esc(player(id).name) + '</span>' +
           (r.scorecardsIn.indexOf(id) >= 0 ? '<span class="ok">Scored ✓</span>' : '<span class="muted">Scoring…</span>') + '</div>').join('') + '</div>' +
         '<p class="center">' + (confirmed ? 'Secret discovered (+$25)' : 'The secret stayed hidden') + ' · Hidden facts found: <b>' + r.prospects.reduce((n, id) => n + (r.profiles[id].learned || 0), 0) + ' of ' + C.detailFields.length + '</b></p>' +
         disputes(v) +
-        '<div class="actions"><button class="btn gold big" data-act="reveal">Reveal the money' + (r.scorecardsIn.length < r.phils.length ? ' now (' + r.scorecardsIn.length + '/' + r.phils.length + ' in)' : '') + '</button></div></section>';
+        '<div class="actions"><button class="btn gold big" data-act="reveal">Reveal the money' + (inN < scorers.length ? ' now (' + inN + '/' + scorers.length + ' in)' : '') + '</button></div></section>';
     }
 
     function reveal(v) {
@@ -311,7 +318,7 @@
       const a = r.activeScrew;
       return '<div class="overlay screw-ov" role="alert"><div class="screw-card">' + U.screwIcon() + '<div class="screw-word">SCREW!</div><p class="by">' + esc(a.from || (r.profiles[a.by] || {}).name || 'The Investors') + ' play' + (a.from === 'The Investors' ? '' : 's') + '</p>' +
         '<h2>' + esc(a.card.t) + '</h2><p class="desc">' + esc(a.card.d) + '</p>' + U.timerHTML(v.timer.screw, recvAt, 'screw-timer', true) +
-        '<p class="muted">Pitch clock paused. ' + esc(player(r.peddler).name) + ' has ' + v.settings.timers.screw + ' seconds. Then the Investors vote on their phones: nailed it or missed it?</p>' +
+        '<p class="muted">Pitch clock paused. ' + esc(player(r.peddler).name) + ' has ' + v.settings.timers.screw + ' seconds. Then the Screwers vote on their phones: nailed it or missed it?</p>' +
         '<button class="btn ghost" data-act="screwEnd">Response done ›</button></div></div>';
     }
     function daddyOverlay(v) {

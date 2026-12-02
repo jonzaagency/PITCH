@@ -11,6 +11,15 @@ for (const f of ['config.js', 'content.js', 'engine.js']) {
 }
 const C = PITCH.content, E = PITCH.engine;
 
+// Older checks predate the Scorer/Screwer split, so every Investor does both jobs unless a test turns on real crews.
+const realAssignCrew = E.Game.prototype.assignCrew;
+let REAL_CREWS = false;
+E.Game.prototype.assignCrew = function () {
+  if (REAL_CREWS) return realAssignCrew.call(this);
+  this.s.round.crew = {};
+  this.s.round.phils.forEach((id) => { this.s.round.crew[id] = 'both'; });
+};
+
 let passed = 0, failed = 0;
 const ok = (cond, msg) => { if (cond) passed++; else { failed++; console.log('FAIL ' + msg); } };
 const section = (name) => console.log('- ' + name);
@@ -345,6 +354,60 @@ if (E.AUTO_NEXT_SEC) {
   toReveal(g4);
   ok(!g4.s.timer.main && g4.s.phase === 'reveal', 'no countdown after the last planned round');
 } else console.log('  (not built yet)');
+
+section('Prospect keeps their own first name');
+{
+  const g = new E.Game({ code: 'TEST' });
+  ['Heather Berg', 'Sam', 'Ava', 'Ben'].forEach((n, i) => g.act('p' + i, { type: 'join', name: n }));
+  g.host('start');
+  const pr = g.s.proposal;
+  pr.phils = pr.phils.concat(pr.prospects).filter((x) => x !== 'p0'); pr.prospects = ['p0'];
+  if (pr.peddler === 'p0') { pr.peddler = pr.phils.shift(); }
+  pr.phils = pr.phils.filter((x) => x !== pr.peddler);
+  g.host('begin');
+  const prof = g.s.round.profiles.p0;
+  ok(prof && prof.name.split(' ')[0] === 'Heather', 'the Prospect’s first name is the player’s own (' + (prof && prof.name) + ')');
+  ok(prof && C.lastNames.indexOf(prof.name.split(' ').slice(1).join(' ')) >= 0, 'with a fun last name');
+  ok(g.publicView().round.profiles.p0.full === prof.name, 'the TV gets the full name');
+}
+
+section('Investors split into Scorers and Screwers');
+{
+  REAL_CREWS = true;
+  const crews = null;
+  const g = game(12, 'pitch', crews), s = g.s, r = s.round;
+  const by = (k) => r.phils.filter((id) => r.crew[id] === k);
+  ok(r.phils.length === 10 && by('screw').length === 5 && by('score').length === 5, '10 Investors: 5 Screwers and 5 Scorers');
+  const g9 = game(11, 'lab', crews), r9 = g9.s.round;
+  ok(r9.phils.filter((id) => r9.crew[id] === 'score').length === 5 && r9.phils.filter((id) => r9.crew[id] === 'screw').length === 4, '9 Investors: the odd one out scores');
+  const g1 = game(3, 'lab', crews);
+  ok(g1.s.round.crew[g1.s.round.phils[0]] === 'both', 'a lone Investor does both jobs');
+  const sc = by('score')[0], sw = by('screw')[0], pro = r.prospects[0];
+  ok(!g.act(sw, { type: 'learned', target: pro, field: 'age' }).ok, 'Screwers can’t award facts');
+  ok(g.act(sc, { type: 'learned', target: pro, field: 'age' }).ok, 'Scorers award facts');
+  ok(!g.act(sc, { type: 'investorVote', deck: 'screw', idx: 0 }).ok, 'Scorers can’t send SCREW!s');
+  ok(g.act(sw, { type: 'investorVote', deck: 'screw', idx: 0 }).ok, 'Screwers vote on SCREW!s');
+  const vs = g.privateView(sw), vc = g.privateView(sc);
+  ok(vs.invBoard && !vs.prospectFiles && vs.crew === 'screw', 'a Screwer’s phone shows the SCREW! and challenge decks only');
+  ok(!vc.invBoard && vc.prospectFiles && vc.crew === 'score', 'a Scorer’s phone shows the fact file only');
+  ok(vs.invBoard.voters === 5, 'only the 5 Screwers count toward a majority');
+  by('screw').slice(1, 3).forEach((id) => g.act(id, { type: 'investorVote', deck: 'screw', idx: 0 }));
+  ok(g.investorScrews().length === 1, '3 of 5 Screwers send the SCREW!');
+  // scoring
+  const gs = game(8, 'scoring', crews), rs = gs.s.round;
+  const scorers = rs.phils.filter((id) => rs.crew[id] === 'score'), screwers = rs.phils.filter((id) => rs.crew[id] === 'screw');
+  const card = { cats: C.categories.reduce((o, c) => { o[c.id] = 30; return o; }, {}), prospects: {} };
+  ok(!gs.act(screwers[0], Object.assign({ type: 'scorecard' }, card)).ok, 'Screwers don’t score');
+  scorers.forEach((id) => gs.act(id, Object.assign({ type: 'scorecard' }, card)));
+  ok(gs.s.phase === 'reveal', 'the reveal starts once every Scorer has scored');
+  // a whole crew drops out: the others cover
+  const gd = game(6, 'pitch', crews), rd = gd.s.round;
+  const lone = rd.phils.filter((id) => rd.crew[id] === 'screw');
+  lone.forEach((id) => gd.disconnect(id));
+  const left = rd.phils.filter((id) => rd.crew[id] === 'score' && gd.s.players[id].connected)[0];
+  ok(gd.privateView(left).invBoard, 'if every Screwer drops out, the Scorers can send SCREW!s');
+  REAL_CREWS = false;
+}
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

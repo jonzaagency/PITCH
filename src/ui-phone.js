@@ -38,7 +38,7 @@
     function header() {
       const p = st.priv, v = st.pub;
       const t = v && v.timer ? (v.timer.screw || v.timer.main) : null;
-      return '<header class="ph-top">' + (p ? U.avatar(p) + '<span class="ph-name">' + esc(p.name) + '</span>' + roleBadge(p.role) : U.wordmark()) +
+      return '<header class="ph-top">' + (p ? U.avatar(p) + '<span class="ph-name">' + esc(p.name) + '</span>' + (p.role === 'phil' && p.crew ? '<span class="role-badge rb-phil crew-badge">' + esc(crewName(p.crew)) + '</span>' : roleBadge(p.role)) : U.wordmark()) +
         '<span class="grow"></span>' + (t ? U.timerHTML(t, st.recvAt, 'ph-timer') : '') +
         (p ? '<span class="cash" title="Available cash">' + U.money(p.wallet.cash) + '</span>' : '') + '</header>';
     }
@@ -51,6 +51,45 @@
     }
     function card(kind, label, text, act, idx, on) {
       return '<button class="deck deck-' + kind + (on ? ' on' : '') + '" data-act="' + act + '" data-deck="' + kind + '" data-idx="' + idx + '"><span class="deck-k">' + label + '</span><span class="deck-t">' + esc(text) + '</span>' + (on ? '<span class="pick">Picked</span>' : '') + '</button>';
+    }
+    /** The Prospect's whole character on one screen: name, fun fact, opening line, each hidden fact as one row
+     *  (tap a row for a line to say), the secret, and one answering tip. Facts the Peddler found are ticked. */
+    function charSheet() {
+      const p = st.priv, pr = p.profile, got = p.learned || {};
+      if (!pr) return '';
+      const ph = st.pub.phase, openTip = st.tipOpen;
+      const tipIdx = (st.pub.round ? st.pub.round.n : 0) % C.answerTips.length;
+      const rows = C.detailFields.map((f) => {
+        const on = openTip === f.id, found = !!got[f.id], tip = C.detailTips[f.id] || { tips: [] };
+        return '<button type="button" class="sh-row' + (found ? ' got' : '') + (on ? ' open' : '') + '" data-act="tip" data-f="' + f.id + '" aria-expanded="' + on + '">' +
+          '<span class="sh-k">' + esc(C.detailShort[f.id] || f.name) + '</span><span class="sh-v">' + esc(C.detailText(f.id, pr)) + '</span>' +
+          '<span class="sh-s">' + (found ? '✓' : on ? '−' : '?') + '</span></button>' +
+          (on ? '<div class="sh-tip">' + (tip.q ? '<p class="sh-q">If they ask <i>“' + esc(tip.q) + '”</i></p>' : '') +
+            '<p class="sh-say"><b>Say something like:</b> “' + esc(C.sayLine(f.id, pr)) + '”</p>' +
+            (tip.tips[0] ? '<p class="sh-hint">' + esc(tip.tips[0]) + '</p>' : '') + (found ? '<p class="ok">✓ The Peddler found this one.</p>' : '') + '</div>' : '');
+      }).join('');
+      const secOpen = openTip === 'secret';
+      const secret = pr.secret ? '<button type="button" class="sh-row sh-secret' + (secOpen ? ' open' : '') + (p.secretStatus === 'confirmed' ? ' got' : '') + '" data-act="tip" data-f="secret" aria-expanded="' + secOpen + '">' +
+          '<span class="sh-k">🔒 Secret</span><span class="sh-v">' + esc(pr.secret) + '</span><span class="sh-s">' + (p.secretStatus === 'confirmed' ? '✓' : secOpen ? '−' : '?') + '</span></button>' +
+          (secOpen ? '<div class="sh-tip"><p class="sh-say"><b>Never just say it.</b> Drop clues like:</p>' +
+            (pr.secretHints && pr.secretHints.length ? '<ul>' + pr.secretHints.map((h) => '<li>' + esc(h) + '</li>').join('') + '</ul>' : '') +
+            '<p class="sh-hint">When the Peddler says it out loud (close counts), tap <b>🔓 They found my secret!</b> at the bottom.</p></div>' : '') : '';
+      return '<section class="sheet" data-key="sheet">' +
+        '<div class="sh-who"><span class="eyebrow">You’re playing</span><h2>' + esc(pr.name) + '</h2>' +
+        (pr.background ? '<p class="sh-fun"><b>Fun fact:</b> ' + esc(pr.background) + '</p>' : '<p class="story-wait">Your fun fact and secret appear when the Peddler picks an Item.</p>') + '</div>' +
+        (pr.opener && ['brief', 'lab', 'pitch'].indexOf(ph) >= 0 ? '<p class="sh-open"><b>Open with:</b> “' + esc(pr.opener) + '”</p>' : '') +
+        '<p class="sh-label">Your hidden facts <span>· tap one for what to say</span></p><div class="sh-rows">' + rows + secret + '</div>' +
+        '<p class="sh-tipline">💡 ' + esc(C.answerTips[tipIdx]) + '</p></section>';
+    }
+    /** The Prospect's SCREW! cards, small: tap a title to see it and play it. */
+    function screwChips(canPlay, why) {
+      const p = st.priv;
+      return '<section class="sc-chips"><div class="sec-head"><h3>Your SCREW! cards</h3><span class="muted">play one</span></div>' + (why ? '<p class="warn-text">' + esc(why) + '</p>' : '') +
+        p.screws.map((c, i) => {
+          const on = st.screwOpen === i;
+          return '<div class="sc-chip' + (on ? ' open' : '') + '" data-key="sc-' + i + '"><button type="button" class="sc-t" data-act="screwOpen" data-idx="' + i + '">' + esc(c.t) + '<span>' + (on ? '−' : '+') + '</span></button>' +
+            (on ? '<p>' + esc(c.d) + '</p>' + (canPlay ? confirmBtn('screw-' + i, 'Play this SCREW!', 'screw', { idx: i }, 'red') : '') : '') + '</div>';
+        }).join('') + '</section>';
     }
     /** The Prospect's character as swipeable cards: who you are, one card per hidden detail (with how to play it),
      *  the secret, and tips. Details the Peddler already found out are marked. */
@@ -152,15 +191,19 @@
           '<b>SCREW!</b> The Prospect (once) and the Investors (up to ' + E.INV_SCREW_MAX + ' times) can interrupt you. You get ' + t.screw + ' seconds to respond, then the table votes on how you did.',
           '<b>Objections + Close (' + mm(t.close) + '):</b> answer every objection, then clearly ask for the sale.',
           'Investors score you in six categories, $0–$50 each.'],
-        prospect: ['<b>Swipe through your character cards</b> below: who you are, your hidden details, and your secret.',
-          '<b>Draw</b> a portrait of your character during the Creation Lab.',
-          '<b>Start with your opening line</b> when the pitch begins.',
-          '<b>Answer in character.</b> Make the Peddler work to find out your details. The Investors keep score.',
-          '<b>Leave clues to your secret.</b> When the Peddler guesses it out loud, tap <b>They found my secret!</b>',
-          '<b>Play one SCREW! card</b> to throw the Peddler off.',
-          '<b>Secret challenges:</b> the Investors may send you one (like “avoid eye contact”). Pull it off without the Peddler noticing: <b>+' + U.money(E.CHALLENGE_BONUS) + '</b> each.',
-          '<b>In Objections + Close,</b> raise an objection and decide whether you’d buy.',
-          'Investors can award you up to <b>$25</b> for great role-play.'],
+        prospect: ['<b>Be yourself, with a twist.</b> Your character sheet is below. Tap any fact for a line you can say.',
+          '<b>Answer in character</b> and make the Peddler work for each fact. One clue per question.',
+          '<b>Hint at your secret.</b> When they say it out loud, tap <b>They found my secret!</b>',
+          '<b>Keep your eyes up.</b> Your phone only buzzes for a SCREW! card or a challenge (+' + U.money(E.CHALLENGE_BONUS) + ').'],
+        philScore: ['<b>You’re a Scorer.</b> Keep your eyes on the Peddler.',
+          '<b>During the pitch:</b> your phone shows the Prospect’s hidden facts. Each time the Peddler finds one out, tap it to award <b>+$5</b>.'].concat(
+          v.settings.sleuth ? ['<b>Secret Sleuth:</b> guess the Prospect’s secret for <b>$10</b>. Lock it in before the Peddler finds it!'] : [],
+          ['<b>Then score</b> six categories, $0–$50 each, and reward the Prospect up to $25 for role-play.']),
+        philScrew: ['<b>You’re a Screwer.</b> Your job is trouble.',
+          '<b>During the pitch:</b> vote SCREW! cards onto the Peddler (up to ' + E.INV_SCREW_MAX + ') and secret challenges onto the Prospect (up to ' + E.CHALLENGE_MAX + '), like “answer in a British accent.”',
+          '<b>Judge them:</b> did the Peddler nail the SCREW!? Did the Prospect pull off the challenge? (+' + U.money(E.CHALLENGE_BONUS) + ' to them if so.)',
+          '<b>In Objections + Close,</b> vote funny objections onto the Prospect’s phone.',
+          'The Scorers handle the money, so you can sit back during scoring.'],
         phil: ['<b>During the pitch you keep score:</b> your phone shows the Prospect’s hidden facts. Each time the Peddler finds one out, tap it to award <b>+$5</b>.',
           '<b>Make trouble:</b> vote SCREW! cards onto the Peddler (up to ' + E.INV_SCREW_MAX + '), and secret challenges onto the Prospect (up to ' + E.CHALLENGE_MAX + '), like “answer in a British accent.”',
           '<b>Judge everything:</b> did the Peddler nail the SCREW!? Did the Prospect pull off the challenge? (+' + U.money(E.CHALLENGE_BONUS) + ' to them if so.)',
@@ -169,13 +212,13 @@
           '<b>Reward the Prospect</b> up to $25 for role-play.'].concat(
           v.settings.sleuth ? ['<b>Secret Sleuth:</b> during the pitch, guess the Prospect’s secret for <b>$10</b>. Lock it in before the Peddler finds it!'] : [],
           v.settings.trimOutliers && r.phils.length >= E.OUTLIER_MIN_CARDS ? ['Score fairly: a scorecard way out of line with the room gets set aside.'] : [])
-      }[p.role];
+      }[p.role === 'phil' && p.crew === 'score' ? 'philScore' : p.role === 'phil' && p.crew === 'screw' ? 'philScrew' : p.role];
       if (!items) return '<section class="hello"><h2>Sitting out this round</h2><p>Enjoy the show. You’ll be in the next one.</p></section>';
-      const title = { peddler: 'the Peddler', prospect: 'a Prospect', phil: 'an Investor' }[p.role];
+      const title = p.role === 'phil' ? (p.crew === 'score' ? 'an Investor · Scorer' : p.crew === 'screw' ? 'an Investor · Screwer' : 'an Investor') : { peddler: 'the Peddler', prospect: 'the Prospect' }[p.role];
       return '<section class="brief-card rb-bg-' + p.role + '"><span class="eyebrow">This round you are</span><h2>' + title + '</h2>' +
         '<ul class="brief-list">' + items.map((x) => '<li>' + x + '</li>').join('') + '</ul>' +
         (done ? '<p class="ok center">Ready ✓ Waiting for the others…</p>' : '<button class="btn gold big" data-act="briefed">Got it</button>') + '</section>' +
-        (p.role === 'prospect' && p.profile ? characterCards() : '');
+        (p.role === 'prospect' && p.profile ? charSheet() : '');
     }
 
     function lobbyScreen() {
@@ -219,14 +262,20 @@
       const p = st.priv;
       const k = 'r' + st.pub.round.n;
       pad(k + '-portrait', 'portrait');
-      return characterCards() +
+      return charSheet() +
         '<section><h3>Draw your character</h3><p class="muted">A playful portrait. It goes on the big screen.</p><div class="pad-host" data-keep="' + k + '-portrait" data-pad="' + k + '-portrait"></div>' +
         (p.labDone ? '<p class="ok center">Ready ✓</p>' : '<button class="btn gold big" data-act="labDone">I’m ready</button>') + '</section>' +
-        '<section><h3>Your SCREW! cards</h3><p class="muted">During the pitch you may play one of these. Choose wisely.</p><div class="screws">' + p.screws.map((c) => '<div class="screw-c"><b>' + esc(c.t) + '</b><p>' + esc(c.d) + '</p></div>').join('') + '</div></section>';
+        screwChips(false, '');
     }
 
+    /** Which Investor crew this phone is on: 'score', 'screw' or 'both'. */
+    function crewName(c) { return { score: 'Scorer', screw: 'Screwer', both: 'Scorer + Screwer' }[c] || 'Investor'; }
     function philWait(text) {
-      return '<section class="hello"><h2>' + text + '</h2><p>Watch the big screen. You’ll score the Peddler in six categories, $0–$50 each, and can reward the Prospect’s role-play up to $25.</p></section>' + challengeVote() + objectBoard() + prospectFile() + investorMoves() + sleuthBlock() + scorecard(false);
+      const j = st.priv.jobs || { score: true, screw: true };
+      const job = j.score && j.screw ? 'You’re a <b>Scorer and a Screwer</b> this round: tick off facts, make trouble, then score.'
+        : j.screw ? 'You’re a <b>Screwer</b>: vote SCREW! cards onto the Peddler and secret challenges onto the Prospect, then judge them. The Scorers handle the money.'
+          : 'You’re a <b>Scorer</b>: tick off each fact the Peddler finds out, guess the secret, then score the pitch. The Screwers handle the trouble.';
+      return '<section class="hello crew-' + esc(st.priv.crew || 'both') + '"><h2>' + text + '</h2><p>' + job + '</p></section>' + challengeVote() + objectBoard() + prospectFile() + investorMoves() + sleuthBlock() + (j.score && st.pub.phase === 'close' ? scorecard(false) : ''); // the scorecard preview waits until the close, to keep the pitch simple
     }
 
     /** A paid hint: the Prospect's opening question, hidden behind a button that costs $10 of this round's earnings. */
@@ -322,23 +371,21 @@
       const remaining = t ? (t.running ? t.remaining - (Date.now() - st.recvAt) : t.remaining) : 0;
       if (p.screwPlayed) {
         const sv = (r.screwVotes || {})[p.pid], t = p.screwPlayed.tally;
-        return foundSecret() + characterCards() + '<section class="screw-live">' + U.screwIcon() + '<div class="screw-word">SCREW!</div><h3>You played ' + esc(p.screwPlayed.card.t) + '</h3><p>' + esc(p.screwPlayed.card.d) + '</p>' +
+        return foundSecret() + charSheet() + '<section class="screw-live">' + U.screwIcon() + '<div class="screw-word">SCREW!</div><h3>You played ' + esc(p.screwPlayed.card.t) + '</h3><p>' + esc(p.screwPlayed.card.d) + '</p>' +
           (p.screwPlayed.result ? '<p class="muted">The table says: ' + esc({ done: 'they nailed it', missed: 'they missed it', split: 'split decision', cancelled: 'cancelled with NOT TODAY!' }[p.screwPlayed.result]) + (t ? ' (' + t.done + '–' + t.missed + ')' : '') + '</p>'
-            : sv && sv.open ? '<p class="muted">The Investors are voting… ' + sv.n + ' of ' + sv.of + ' in</p>' : '') + '</section>' + learnedList();
+            : sv && sv.open ? '<p class="muted">The Investors are voting… ' + sv.n + ' of ' + sv.of + ' in</p>' : '') + '</section>';
       }
       let why = '';
       if (r.activeScrew) why = 'Another SCREW! is in progress.';
       else if (v.hostPaused) why = 'The game is paused.';
       else if (remaining <= E.SCREW_LOCKOUT_MS) why = 'Too late: no SCREW! in the final 10 seconds.';
-      return foundSecret() + characterCards() + '<section><h2>Your SCREW! cards</h2><p class="muted">Interrupt the pitch once with one of these. The other two are discarded.</p>' + (why ? '<p class="warn-text">' + esc(why) + '</p>' : '') +
-        '<div class="screws">' + p.screws.map((c, i) => '<div class="screw-c" data-key="sc-' + i + '"><b>' + esc(c.t) + '</b><p>' + esc(c.d) + '</p>' +
-          (why ? '' : confirmBtn('screw-' + i, 'Play this SCREW!', 'screw', { idx: i }, 'red')) + '</div>').join('') + '</div></section>' + learnedList();
+      return foundSecret() + charSheet() + screwChips(!why, why);
     }
 
     function prospectClose() {
       const p = st.priv, r = st.pub.round;
       const raised = !!r.objections[p.pid];
-      return foundSecret() + characterCards() + '<section><h2>Objections + Close</h2>' + (raised ? '<p class="ok">You raised your objection ✓</p>' : '<p class="muted">Raise one final objection. The Peddler has to address it and ask for the sale.</p><button class="btn red big" data-act="objection">I have an objection!</button>') + '</section>' + verdictBlock() + learnedList();
+      return foundSecret() + charSheet() + '<section><h2>Objections + Close</h2>' + (raised ? '<p class="ok">You raised your objection ✓</p>' : '<p class="muted">Raise one final objection. The Peddler has to address it and ask for the sale.</p><button class="btn red big" data-act="objection">I have an objection!</button>') + '</section>' + verdictBlock();
     }
     function verdictBlock() {
       const p = st.priv;
@@ -472,7 +519,7 @@
       if (ph === 'pitch') return role === 'peddler' ? peddlerPitch() : role === 'prospect' ? prospectPitch() : philWait('The Pitch');
       if (ph === 'close') return role === 'peddler' ? closeCoach() + peddlerNext() + hintList() + notes()
         : role === 'prospect' ? prospectClose() : philWait('Objections + Close');
-      if (ph === 'scoring') return role === 'phil' ? scorecard(true) : role === 'prospect' ? '<section class="hello"><h2>The Investors are scoring</h2></section>' + (p.verdict ? '' : verdictBlock())
+      if (ph === 'scoring') return role === 'phil' ? ((p.jobs && !p.jobs.score) ? '<section class="hello"><h2>The Scorers are scoring</h2><p>Nice work making trouble. Watch the big screen for the Money Reveal.</p></section>' : scorecard(true)) : role === 'prospect' ? '<section class="hello"><h2>The Investors are scoring</h2></section>' + (p.verdict ? '' : verdictBlock())
         : '<section class="hello"><h2>The Investors are deciding your fate</h2><p>Sit tight.</p></section>';
       return '';
     }
@@ -678,7 +725,9 @@
         (st.priv.prospectFiles || []).forEach((f) => { if (f.pid === d.target) { f.learned = Object.assign({}, f.learned); if (d.on === '1') f.learned[d.field] = st.priv.pid; else delete f.learned[d.field]; } });
         send({ type: 'learned', target: d.target, field: d.field, on: d.on === '1' });
         if (d.on === '1') U.vibrate(30);
-      } else if (a === 'cardGo') {
+      } else if (a === 'tip') { st.tipOpen = st.tipOpen === d.f ? null : d.f; }
+      else if (a === 'screwOpen') { const i = Number(d.idx); st.screwOpen = st.screwOpen === i ? null : i; st.confirm = null; }
+      else if (a === 'cardGo') {
         const sw = root.querySelector('[data-swipe]');
         if (sw) sw.scrollBy({ left: Number(d.dir) * sw.clientWidth, behavior: 'smooth' });
         return;

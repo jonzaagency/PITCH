@@ -412,10 +412,12 @@
       r.storyItem = item;
     }
 
-    makeProfile(takenNames) {
+    makeProfile(takenNames, playerName) {
+      // the Prospect keeps the player's real first name and gets a fun last name
+      const first = String(playerName || '').trim().split(/\s+/)[0] || this.pick(C.firstNames);
       let name;
       for (let i = 0; i < 20; i++) {
-        name = this.pick(C.firstNames) + ' ' + this.pick(C.lastNames);
+        name = first + ' ' + this.pick(C.lastNames);
         if (takenNames.indexOf(name) < 0) break;
       }
       takenNames.push(name);
@@ -450,7 +452,7 @@
       const taken = [];
       const profiles = {}, screwHands = {}, secrets = {}, learned = {};
       pr.prospects.forEach((id) => {
-        profiles[id] = this.makeProfile(taken);
+        profiles[id] = this.makeProfile(taken, s.players[id] && s.players[id].name);
         screwHands[id] = this.draw('screws', C.screws, 3);
         secrets[id] = 'hidden';
         learned[id] = {};
@@ -483,6 +485,7 @@
       s.players[pr.peddler].session.peddler += 1;
       pr.prospects.forEach((id) => { s.players[id].session.prospect += 1; });
       s.round.phils.forEach((id) => { s.players[id].session.phil += 1; });
+      this.assignCrew();
       s.proposal = null;
       s.need = null;
       this.log('round', 'Round ' + s.roundNo + ': ' + s.players[pr.peddler].name + ' is the Peddler!');
@@ -564,7 +567,7 @@
         const need = [r.peddler].concat(r.prospects).filter((id) => s.players[id].connected);
         if (need.length && need.every((id) => r.labDone[id])) { this.log('info', 'Everyone is ready.'); this.enterPhase('pitch'); }
       } else if (s.phase === 'scoring') {
-        const need = r.phils.filter((id) => s.players[id] && s.players[id].connected);
+        const need = this.crew('score');
         if (need.length && need.every((id) => r.scorecards[id])) this.reveal();
       }
     }
@@ -701,7 +704,7 @@
     /** The Investors vote on every SCREW! (the Prospect and the Peddler keep their eyes up). */
     screwVoters(by) {
       const r = this.s.round;
-      return r.phils.filter((id) => id !== by && this.s.players[id] && this.s.players[id].connected);
+      return this.crew('screw').filter((id) => id !== by);
     }
     /** Settles a SCREW! vote once everyone has voted (or, with force, when the pitch ends). Majority wins. */
     tallyScrew(by, force) {
@@ -843,7 +846,7 @@
     /** An Investor ticks off a hidden Prospect detail the Peddler found out. It appears on screen, +$5 each. */
     a_learned(p, a) {
       const r = this.s.round;
-      if (!r || r.phils.indexOf(p.id) < 0) return { ok: false, error: 'Only Investors award details.' };
+      if (!r || !this.onCrew(p.id, 'score')) return { ok: false, error: 'Only the Scorers award details.' };
       if (!this.secretPhase()) return { ok: false, error: 'Award details during the pitch and the close.' };
       if (!C.detailFields.some((f) => f.id === a.field)) return { ok: false, error: 'Unknown detail.' };
       const target = a.target && r.prospects.indexOf(a.target) >= 0 ? a.target : r.prospects[0];
@@ -947,7 +950,7 @@
     }
     a_objectVote(p, a) {
       const s = this.s, r = s.round;
-      if (!r || r.phils.indexOf(p.id) < 0) return { ok: false, error: 'Only Investors send objections.' };
+      if (!r || !this.onCrew(p.id, 'screw')) return { ok: false, error: 'Only the Screwers send objections.' };
       if (s.phase !== 'close' || !r.objectBoard) return { ok: false, error: 'Investor objections open during Objections + Close.' };
       if (r.investorObjections.length >= E.OBJECT_MAX) return { ok: false, error: 'The Investors have used all their objections this round.' };
       const last = r.investorObjections[r.investorObjections.length - 1];
@@ -955,7 +958,7 @@
       const idx = clampInt(a.idx, 0, r.objectBoard.options.length - 1);
       r.objectBoard.votes[p.id] = idx;
       // a majority of the connected Investors sends it
-      const voters = r.phils.filter((id) => s.players[id] && s.players[id].connected);
+      const voters = this.crew('screw');
       const count = Object.keys(r.objectBoard.votes).filter((id) => r.objectBoard.votes[id] === idx && voters.indexOf(id) >= 0).length;
       if (count >= Math.floor(voters.length / 2) + 1) this.sendObjection(r.objectBoard.options[idx]);
       return { ok: true };
@@ -1018,10 +1021,44 @@
       return null;
     }
     liveInvestors() { const r = this.s.round; return r.phils.filter((id) => this.s.players[id] && this.s.players[id].connected); }
+
+    // ---------- Investor crews: half score, half screw ----------
+    /** Splits the Investors: Screwers send SCREW!s, challenges and objections and judge them; Scorers tick off facts, play Secret Sleuth and score. One Investor does both. */
+    assignCrew() {
+      const r = this.s.round;
+      r.crew = {};
+      const ids = this.shuffle(r.phils.slice());
+      if (ids.length === 1) { r.crew[ids[0]] = 'both'; return; }
+      const screwers = Math.floor(ids.length / 2); // an odd one out scores
+      ids.forEach((id, k) => { r.crew[id] = k < screwers ? 'screw' : 'score'; });
+    }
+    /** This Investor's crew ('score', 'screw' or 'both'). Anyone who joins mid-round goes to the smaller crew. */
+    crewOf(id) {
+      const r = this.s.round;
+      if (!r || r.phils.indexOf(id) < 0) return null;
+      r.crew = r.crew || {};
+      if (!r.crew[id]) {
+        const others = r.phils.filter((x) => x !== id && r.crew[x]);
+        if (!others.length) r.crew[id] = 'both';
+        else {
+          if (others.length === 1 && r.crew[others[0]] === 'both') r.crew[others[0]] = 'score';
+          const n = (k) => others.filter((x) => r.crew[x] === k).length;
+          r.crew[id] = n('screw') < n('score') ? 'screw' : 'score';
+        }
+      }
+      return r.crew[id];
+    }
+    /** The connected Investors on a crew. If that whole crew has dropped out, every connected Investor covers for it. */
+    crew(kind) {
+      const live = this.liveInvestors();
+      const mine = live.filter((id) => { const c = this.crewOf(id); return c === kind || c === 'both'; });
+      return mine.length ? mine : live;
+    }
+    onCrew(id, kind) { return this.crew(kind).indexOf(id) >= 0; }
     /** An Investor votes for a SCREW! (to the Peddler) or a challenge (to the Prospect). A majority sends it. */
     a_investorVote(p, a) {
       const r = this.s.round;
-      if (!r || r.phils.indexOf(p.id) < 0) return { ok: false, error: 'Only Investors send these.' };
+      if (!r || !this.onCrew(p.id, 'screw')) return { ok: false, error: 'Only the Screwers send these.' };
       const kind = a.deck === 'screw' ? 'screw' : a.deck === 'challenge' ? 'challenge' : null;
       if (!kind) return { ok: false, error: 'Unknown card.' };
       const why = this.investorBlock(kind);
@@ -1030,7 +1067,7 @@
       const b = r.invBoards[kind];
       const idx = clampInt(a.idx, 0, b.options.length - 1);
       b.votes[p.id] = idx;
-      const voters = this.liveInvestors();
+      const voters = this.crew('screw');
       const count = Object.keys(b.votes).filter((id) => b.votes[id] === idx && voters.indexOf(id) >= 0).length;
       if (count >= Math.floor(voters.length / 2) + 1) {
         const card = b.options[idx];
@@ -1045,7 +1082,7 @@
       const live = r.prospects.filter((id) => this.s.players[id] && this.s.players[id].connected);
       const to = live[0] || r.prospects[0];
       r.challenges = r.challenges || [];
-      r.challenges.push({ n: r.challenges.length + 1, to, text, at: this.now(), seen: false, open: true, voters: this.liveInvestors(), votes: {}, result: null });
+      r.challenges.push({ n: r.challenges.length + 1, to, text, at: this.now(), seen: false, open: true, voters: this.crew('screw'), votes: {}, result: null });
       this.log('challenge', '🎭 The Investors sent ' + r.profiles[to].name.split(' ')[0] + ' a secret challenge!', { big: true });
     }
     a_challengeSeen(p) {
@@ -1060,7 +1097,7 @@
       const r = this.s.round;
       const c = r && (r.challenges || []).find((x) => x.open);
       if (!c) return { ok: false, error: 'No challenge to judge.' };
-      if (c.voters.indexOf(p.id) < 0) return { ok: false, error: 'Only the Investors judge challenges.' };
+      if (c.voters.indexOf(p.id) < 0) return { ok: false, error: 'Only the Screwers judge challenges.' };
       c.votes[p.id] = a.result === 'done' ? 'done' : 'missed';
       this.tallyChallenge(c);
       return { ok: true };
@@ -1108,7 +1145,7 @@
 
     a_scorecard(p, a) {
       const s = this.s, r = s.round;
-      if (!r || r.phils.indexOf(p.id) < 0) return { ok: false, error: 'Only Investors score.' };
+      if (!r || !this.onCrew(p.id, 'score')) return { ok: false, error: 'Only the Scorers score.' };
       if (s.phase !== 'scoring') return { ok: false, error: 'Scoring opens after the close.' };
       const cats = {}, pros = {};
       C.categories.forEach((c) => { cats[c.id] = clampInt((a.cats || {})[c.id], 0, E.CATEGORY_MAX); });
@@ -1120,7 +1157,7 @@
 
     a_sleuthPick(p, a) {
       const s = this.s, r = s.round;
-      if (!r || r.phils.indexOf(p.id) < 0) return { ok: false, error: 'Only Investors play Secret Sleuth.' };
+      if (!r || !this.onCrew(p.id, 'score')) return { ok: false, error: 'Only the Scorers play Secret Sleuth.' };
       if (!r.sleuth || s.phase !== 'pitch') return { ok: false, error: 'Secret Sleuth guesses close when the pitch ends.' };
       if (r.sleuth.targets.indexOf(a.target) < 0) return { ok: false, error: 'Pick a Prospect.' };
       if (r.secrets[a.target] === 'confirmed') return { ok: false, error: 'That secret is already out.' };
@@ -1413,7 +1450,7 @@
           // public: first name and the general situation; hidden details appear once the Prospect ticks them off
           const known = (r.learned && r.learned[id]) || {};
           const hinted = !!(r.hints && r.hints[id]);
-          profiles[id] = { name: pr.name.split(' ')[0], background: pr.background, learned: Object.keys(known).length, hinted };
+          profiles[id] = { name: pr.name.split(' ')[0], full: pr.name, background: pr.background, learned: Object.keys(known).length, hinted };
           if (hinted) profiles[id].ask = pr.ask; // the Peddler paid for this one
           C.detailFields.forEach((f) => { if (known[f.id] || s.phase === 'reveal') profiles[id][f.id] = pr[f.id]; });
           if (r.secrets[id] === 'confirmed' || s.phase === 'reveal') profiles[id].secret = pr.secret;
@@ -1421,6 +1458,7 @@
         const inv = r.invention;
         round = {
           n: r.n, peddler: r.peddler, prospects: r.prospects, phils: r.phils, sitOut: r.sitOut,
+          crew: r.phils.reduce((o, id) => { o[id] = this.crewOf(id); return o; }, {}),
           profiles, portraits: r.portraits, labDone: r.labDone, briefed: r.briefed || {}, secrets: r.secrets,
           disputes: Object.keys(r.secrets).filter((id) => r.secrets[id] === 'denied').map((id) => ({ pid: id, guess: r.claims[id] || '' })),
           invention: showInvention ? {
@@ -1487,12 +1525,15 @@
         out.verdict = r.verdicts[pid] || null;
         out.learned = (r.learned && r.learned[pid]) || {};
       }
-      if (r && role === 'phil' && r.objectBoard && s.phase === 'close') {
+      if (r && role === 'phil') out.crew = this.crewOf(pid);
+      const screwer = r && role === 'phil' && this.onCrew(pid, 'screw'), scorer = r && role === 'phil' && this.onCrew(pid, 'score');
+      if (r && role === 'phil') out.jobs = { screw: screwer, score: scorer };
+      if (screwer && r.objectBoard && s.phase === 'close') {
         const sent = (r.investorObjections || []).length, last = (r.investorObjections || [])[sent - 1];
         out.objectBoard = {
           options: r.objectBoard.options, mine: r.objectBoard.votes[pid] == null ? null : r.objectBoard.votes[pid],
           counts: r.objectBoard.options.map((_, i) => Object.keys(r.objectBoard.votes).filter((id) => r.objectBoard.votes[id] === i).length),
-          voters: r.phils.filter((id) => s.players[id] && s.players[id].connected).length,
+          voters: this.crew('screw').length,
           sent, max: E.OBJECT_MAX, waitUntil: last ? last.at + E.OBJECT_COOLDOWN_MS : 0
         };
       }
@@ -1502,7 +1543,7 @@
         const ch = (r.challenges || []).filter((x) => x.to === pid && !x.seen).pop();
         out.challenge = ch && ['pitch', 'close'].indexOf(s.phase) >= 0 ? { n: ch.n, text: ch.text } : null;
       }
-      if (r && role === 'phil' && ['pitch', 'close'].indexOf(s.phase) >= 0) {
+      if (screwer && ['pitch', 'close'].indexOf(s.phase) >= 0) {
         const board = (kind) => {
           const b = (r.invBoards || {})[kind];
           if (!b) return null;
@@ -1513,7 +1554,7 @@
             max: kind === 'screw' ? E.INV_SCREW_MAX : E.CHALLENGE_MAX, blocked: this.investorBlock(kind)
           };
         };
-        out.invBoard = { voters: this.liveInvestors().length, screw: s.phase === 'pitch' ? board('screw') : null, challenge: board('challenge') };
+        out.invBoard = { voters: this.crew('screw').length, screw: s.phase === 'pitch' ? board('screw') : null, challenge: board('challenge') };
         const open = (r.challenges || []).find((x) => x.open && x.voters.indexOf(pid) >= 0);
         out.challengeVote = open ? { n: open.n, text: open.text, name: r.profiles[open.to].name.split(' ')[0], seen: open.seen, mine: open.votes[pid] || null, votes: Object.keys(open.votes).length, of: open.voters.length } : null;
       }
@@ -1521,7 +1562,7 @@
         out.screwVotes = Object.keys(r.screwVotes || {}).filter((by) => r.screwVotes[by].open && r.screwVotes[by].voters.indexOf(pid) >= 0)
           .map((by) => ({ by, name: this.screwFrom(by), card: r.screwPlayed[by].card, mine: r.screwVotes[by].votes[pid] || null }));
       }
-      if (r && role === 'phil') {
+      if (scorer) {
         out.scorecard = r.scorecards[pid] || null;
         // the Investors hold the Prospect's file so they can award each detail the Peddler finds out (not the secret)
         if (['pitch', 'close', 'scoring'].indexOf(s.phase) >= 0) {

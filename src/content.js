@@ -673,6 +673,44 @@
     motive: { q: 'What are you looking for?', tips: ['This is what makes you buy. Give it up only to good questions.', 'If the pitch speaks to it, get excited.'] },
     concern: { q: 'What’s holding you back?', tips: ['This is your biggest objection. Bring it up again and again.', 'Make the Peddler work to get past it.'] }
   };
+  // Short labels for the Prospect's one-screen character sheet.
+  C.detailShort = { age: 'Age', marital: 'Love life', kids: 'Family', job: 'Job', motive: 'Wants', concern: 'Worry' };
+  // A ready-made line the Prospect can say for each hidden fact: a clue, never the answer itself.
+  const AGE_LINES = [
+    [29, 'I can still pull an all-nighter. Barely.'], [39, 'My hangovers last two days now.'], [49, 'My knees make a noise when I stand up.'],
+    [59, 'I remember when phones had cords.'], [69, 'My grandkids set up my TV for me.'], [200, 'I’ve been around long enough to see this kind of thing come and go.']
+  ];
+  const LOVE_LINES = {
+    'Single': 'Who would I even buy this for? It’s just me.',
+    'Married': 'My spouse would have opinions about this. Trust me.',
+    'Engaged': 'We’re still planning the wedding, so the budget is… tight.',
+    'Recently divorced': 'I just got the house back to myself. Finally.',
+    'Second marriage': 'This time around, I don’t make big purchases alone.',
+    'Newlywed': 'We just got back from the honeymoon!',
+    'Dating someone new': 'I’m trying to impress someone, if you know what I mean.',
+    'Happily single': 'I answer to nobody. Love it.',
+    'Widowed': 'My late partner would have loved a gadget like this.',
+    'Separated': 'Let’s just say I’m sleeping on the couch lately.',
+    "It's complicated": 'Ugh, don’t ask about my love life. It’s complicated.',
+    'Married 25 years': 'After all these years, we fight about the thermostat, not the big stuff.'
+  };
+  C.sayLine = (field, pr) => {
+    if (field === 'age') return (AGE_LINES.find((x) => pr.age <= x[0]) || AGE_LINES[AGE_LINES.length - 1])[1];
+    if (field === 'marital') return LOVE_LINES[pr.marital] || 'Let’s just say my love life keeps things interesting.';
+    if (field === 'kids') return !pr.kids ? 'It’s quiet at my place. Just me and the houseplants.' : pr.kids === 1 ? 'My kid would either love this or break it.' : pr.kids <= 3 ? 'Mornings at my house are total chaos.' : 'We need a bigger car. And a bigger fridge.';
+    if (field === 'job') return 'Long day at work. Then drop one clue about being a ' + String(pr.job).replace(/\s*\(.*\)$/, '').toLowerCase() + ', like your tools, your boss or your hours.';
+    if (field === 'motive') return 'Hint at it, and light up the second the pitch gets close: “Now THAT I could use.”';
+    if (field === 'concern') return 'Bring it up every time they get close to a sale: “Yeah, but…”';
+    return '';
+  };
+  // General advice for answering in character, shown one at a time on the sheet.
+  C.answerTips = [
+    'Give one clue per question. Make them work for it.',
+    'Answer a question with a question: “Why do you want to know?”',
+    'Stuck? Say a little, then complain about something in your life.',
+    'If they guess right, react big: gasp, laugh or groan.',
+    'Stay in character. Your voice and attitude are half the fun.'
+  ];
   C.detailText = (field, pr) => field === 'kids' ? (pr.kids ? pr.kids + (pr.kids === 1 ? ' kid' : ' kids') : 'No kids') : String(pr[field]);
 
   // Investor objections: during the pitch, Investors vote one of these onto a Prospect's phone,
