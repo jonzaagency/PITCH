@@ -22,7 +22,7 @@ SRV=$!; sleep 1
   --auto-accept-this-tab-capture --autoplay-policy=no-user-gesture-required --no-first-run \
   "http://127.0.0.1:8798/$PAGE?rec=1" >/dev/null 2>&1 &
 CH=$!
-for i in $(seq 1 200); do [ -f "$OUT/log.txt" ] && break; sleep 1; done
+for i in $(seq 1 420); do [ -f "$OUT/log.txt" ] && break; sleep 1; done
 kill $CH $SRV 2>/dev/null || true
 cat "$OUT/log.txt"; echo
 # re-save through AVFoundation so every player (and the duration) reads it properly

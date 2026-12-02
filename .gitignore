@@ -2,3 +2,4 @@
 .netlify
 video/*.mp4
 video/faces/
+video/voice/

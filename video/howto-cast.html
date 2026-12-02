@@ -1,0 +1,494 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>P!TCH How to Play (cast)</title>
+<!-- The full how-to-play video with the leadership team's voices and faces. Record: video/record.sh video/howto-cast.html docs/media/how-to-play.mp4 (needs video/voice/ and video/faces/, kept out of git) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Rubik:wght@400;500;600;700;800&display=swap">
+<style>
+:root { --ink:#140b30; --panel:#271a5e; --panel2:#322474; --line:#0c0620; --cream:#f6ecd6; --muted:#b8b0d8; --gold:#f0c35a; --red:#e2584c; --sky:#8d98f2; --mint:#82d69c; --violet:#cfa5f0; --card-ink:#1a1230;
+  --display:'Archivo Black','Arial Black',sans-serif; --body:'Rubik',system-ui,sans-serif; }
+* { box-sizing:border-box; }
+html,body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--ink); }
+#stage { position:relative; width:1920px; height:1080px; overflow:hidden; color:var(--cream); font-family:var(--body);
+  background: linear-gradient(#2a1a66 0, #1d1248 640px, #160d3a 640px, #120a30 100%); }
+#stage:before { content:''; position:absolute; left:0; right:0; top:0; height:640px; background-image:radial-gradient(rgba(246,236,214,.06) 2px, transparent 2.4px); background-size:30px 30px; }
+section { position:absolute; inset:0; display:none; }
+section.on { display:block; }
+.abs { position:absolute; }
+@keyframes pop { 0%{opacity:0;transform:scale(.3)} 70%{opacity:1;transform:scale(1.08)} 100%{opacity:1;transform:none} }
+@keyframes out { to{opacity:0;transform:scale(.85)} }
+@keyframes rise { 0%{opacity:0;transform:translateY(40px)} 100%{opacity:1;transform:none} }
+@keyframes fade { to{opacity:1} }
+.on .pop { opacity:0; animation:pop .45s cubic-bezier(.2,1.5,.4,1) forwards, out .3s ease-in forwards; animation-delay:var(--d,0s), var(--o,999s); }
+.on .rise { opacity:0; animation:rise .5s ease-out forwards, out .3s ease-in forwards; animation-delay:var(--d,0s), var(--o,999s); }
+
+/* title + caption */
+.title { left:60px; top:50px; }
+.eyebrow { font-weight:800; font-size:28px; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); }
+.title h2 { font-family:var(--display); font-weight:400; font-size:76px; margin:4px 0 0; line-height:1; text-shadow:0 5px 0 var(--line); }
+.timer { display:inline-block; font-family:var(--display); font-size:34px; background:var(--gold); color:var(--card-ink); border:4px solid var(--line); box-shadow:5px 5px 0 var(--line); border-radius:14px; padding:4px 16px; margin-top:18px; }
+.cap { right:50px; top:60px; width:520px; height:330px; }
+.cap span { position:absolute; left:0; right:0; top:0; font-size:44px; font-weight:700; line-height:1.22; opacity:0; padding:22px 26px; background:rgba(12,6,32,.72); border:4px solid var(--line); border-radius:24px; box-shadow:7px 7px 0 var(--line); }
+.cap b { color:var(--gold); }
+.cap b.m { color:var(--mint); } .cap b.r { color:#ff8a7e; }
+.on .cap span { animation:rise .45s ease-out forwards, out .3s ease-in forwards; animation-delay:var(--d), var(--o, 999s); }
+
+/* the TV */
+.tv { left:600px; top:40px; width:720px; height:410px; border-radius:26px; background:#0b0620; border:8px solid var(--line); box-shadow:0 0 0 6px #3a2a7a, 12px 14px 0 6px var(--line); padding:16px; display:flex; gap:14px; }
+.tv:after { content:''; position:absolute; left:50%; bottom:-58px; width:160px; height:44px; margin-left:-80px; background:#3a2a7a; border:5px solid var(--line); border-radius:0 0 16px 16px; }
+.pf { flex:1.1; background:var(--panel); border:4px solid var(--line); border-radius:16px; padding:12px; }
+.pf .k { font-size:14px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+.pf .top { display:flex; gap:10px; align-items:center; margin:6px 0 10px; }
+.pf .face { width:70px; height:70px; border-radius:12px; background:var(--cream); border:3px solid var(--line); flex:none; }
+.pf .nm { font-family:var(--display); font-size:24px; line-height:1.05; }
+.facts { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+.fact { position:relative; height:64px; border-radius:10px; border:3px solid var(--line); background:var(--panel2); display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--display); font-size:26px; color:var(--muted); }
+.fact small { font-family:var(--body); font-size:13px; color:var(--gold); font-weight:800; }
+.fact .open { position:absolute; inset:-3px; border-radius:10px; border:3px solid var(--line); background:var(--mint); color:var(--card-ink); display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--body); font-weight:800; font-size:19px; opacity:0; }
+.fact .open small { color:var(--card-ink); opacity:.7; font-size:12px; letter-spacing:.1em; text-transform:uppercase; }
+.on .fact .open { animation:flip .5s ease-out forwards; animation-delay:var(--d); }
+@keyframes flip { 0%{opacity:0;transform:rotateY(90deg)} 100%{opacity:1;transform:none} }
+.prod { flex:.9; background:var(--panel); border:4px solid var(--line); border-radius:16px; padding:12px; text-align:center; }
+.prod .k { font-size:14px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.prod .nm { font-family:var(--display); font-size:28px; color:var(--gold); margin-top:4px; }
+.prod svg path { fill:none; stroke:var(--cream); stroke-width:7; stroke-linecap:round; stroke-linejoin:round; }
+.money { font-family:var(--display); font-size:58px; color:var(--mint); text-shadow:0 5px 0 var(--line); opacity:0; }
+.on .money { animation:money 1.4s ease-out forwards; animation-delay:var(--d); }
+@keyframes money { 0%{opacity:0;transform:translateY(20px) scale(.6)} 25%{opacity:1;transform:scale(1.2)} 80%{opacity:1} 100%{opacity:0;transform:translateY(-80px)} }
+
+/* SCREW! over the TV */
+.screwcard { left:640px; top:70px; width:640px; padding:24px 30px 26px 190px; background:var(--cream); color:var(--card-ink); border:6px solid var(--line); border-radius:24px; box-shadow:10px 10px 0 var(--line); }
+.screwcard .k { font-family:var(--display); font-size:46px; color:var(--red); }
+.screwcard .t { font-family:var(--display); font-size:36px; margin-top:2px; }
+.screwcard p { font-size:28px; font-weight:600; margin:6px 0 0; }
+.screwcard svg { position:absolute; left:22px; top:40px; width:150px; height:150px; }
+.on .screwcard svg { animation:spin 1s cubic-bezier(.2,1.3,.4,1) both; animation-delay:var(--d); }
+@keyframes spin { 0%{transform:rotate(-200deg) scale(.2)} 70%{transform:rotate(15deg) scale(1.1)} 100%{transform:none} }
+.stamp { left:820px; top:300px; font-family:var(--display); font-size:52px; color:var(--card-ink); background:var(--mint); padding:10px 30px; border:6px solid var(--line); border-radius:18px; box-shadow:8px 8px 0 var(--line); transform-origin:center; }
+.on .stamp { opacity:0; animation:stamp .5s cubic-bezier(.2,1.6,.4,1) forwards, out .3s ease-in forwards; animation-delay:var(--d), var(--o, 999s); }
+@keyframes stamp { 0%{opacity:0;transform:scale(2.4) rotate(-6deg)} 100%{opacity:1;transform:scale(1) rotate(-6deg)} }
+
+/* speech bubbles */
+.bub { padding:20px 28px; font-size:38px; font-weight:700; line-height:1.2; border-radius:30px; border:5px solid var(--line); box-shadow:7px 7px 0 var(--line); color:var(--card-ink); max-width:560px; transform-origin:var(--tail, 20% 100%); }
+.bub b { display:block; font-size:20px; letter-spacing:.14em; text-transform:uppercase; opacity:.7; }
+.bub:after { content:''; position:absolute; bottom:-28px; left:var(--tx, 60px); border:16px solid transparent; border-top:22px solid var(--line); }
+.bub.pe { background:var(--gold); } .bub.pr { background:var(--sky); } .bub.sw { background:#ff8a7e; }
+
+/* furniture */
+.couch-back { left:540px; top:940px; width:860px; height:150px; background:#5b3fa6; border:6px solid var(--line); border-radius:40px 40px 0 0; box-shadow:inset 0 14px 0 #6f52bd; }
+.couch-arm { top:900px; width:110px; height:190px; background:#4a3192; border:6px solid var(--line); border-radius:40px 40px 0 0; }
+.chair { left:1450px; top:880px; width:340px; height:210px; background:#3f6f9a; border:6px solid var(--line); border-radius:50px 50px 0 0; box-shadow:inset 0 14px 0 #4d82b2; }
+.tag { font-weight:800; font-size:24px; letter-spacing:.08em; text-transform:uppercase; padding:6px 16px; border-radius:999px; border:4px solid var(--line); color:var(--card-ink); white-space:nowrap; }
+
+/* characters */
+.who { position:absolute; overflow:visible; }
+.who .arm { transform-origin:0 0; }
+.eyes { transform-origin:0 0; animation:blink 3.6s infinite; animation-delay:var(--bd, 0s); }
+@keyframes blink { 0%,92%,100%{transform:scaleY(1)} 95%{transform:scaleY(.1)} }
+.mouth { transform-origin:0 0; }
+.talkhead { transform-origin:0 0; }
+@keyframes chat { from{transform:rotate(-4deg) translateY(0)} to{transform:rotate(4deg) translateY(-6px)} }
+#ped .talkhead { animation:chat .22s ease-in-out 1.6s 12 alternate, chat .22s ease-in-out 14.3s 11 alternate; }
+#pro .talkhead { animation:chat .22s ease-in-out 4.7s 12 alternate; }
+#w1 .talkhead, #w2 .talkhead { animation:chat .22s ease-in-out 16.7s 6 alternate; }
+@keyframes talk { from{transform:scale(1,1)} to{transform:scale(.8,3.2)} }
+.bob { animation:bob 2.4s ease-in-out infinite; animation-delay:var(--bd, 0s); transform-origin:0 0; }
+@keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+@keyframes pedPoint { 0%,100%{transform:rotate(12deg)} 20%,80%{transform:rotate(-95deg)} 50%{transform:rotate(-80deg)} }
+@keyframes pedArms { 0%,100%{transform:rotate(12deg)} 20%,80%{transform:rotate(-120deg)} }
+@keyframes pedArmsL { 0%,100%{transform:rotate(-12deg)} 20%,80%{transform:rotate(120deg)} }
+@keyframes sweat { 0%{opacity:0;transform:translateY(0)} 20%{opacity:1} 100%{opacity:0;transform:translateY(60px)} }
+@keyframes shake { from{transform:translateX(-6px)} to{transform:translateX(6px)} }
+@keyframes proUp { 0%,100%{transform:rotate(14deg)} 25%,75%{transform:rotate(-140deg)} }
+@keyframes proUpL { 0%,100%{transform:rotate(-14deg)} 25%,75%{transform:rotate(140deg)} }
+.phone-hold .arm-r { transform:rotate(26deg); } .phone-hold .arm-l { transform:rotate(-26deg); }
+.tap { opacity:0; }
+.glow { opacity:0; }
+@keyframes glow { 0%{opacity:0} 20%{opacity:1} 100%{opacity:0} }
+@keyframes tap { 0%{opacity:1;transform:scale(.3)} 100%{opacity:0;transform:scale(2.4)} }
+@keyframes raise { 0%,100%{transform:rotate(26deg)} 15%,85%{transform:rotate(-150deg)} }
+@keyframes cardOn { 0%,100%{opacity:0} 8%,92%{opacity:1} }
+@keyframes hop { to{transform:translateY(-26px)} }
+ #ped .arm-r { transform:rotate(12deg); } #ped .arm-l { transform:rotate(-12deg); }
+#pro .arm-r { transform:rotate(14deg); } #pro .arm-l { transform:rotate(-14deg); }
+#ped .sweat { opacity:0; } #w2 .card { opacity:0; } .tap { transform-origin:0 0; }
+@keyframes pedPoint { 0%,100%{transform:rotate(12deg)} 20%,80%{transform:rotate(-95deg)} 50%{transform:rotate(-80deg)} }
+/* full how-to stage */
+.title h2 { font-size:68px; }
+.timer.red { background:var(--red); color:#fff; }
+.spot { border-radius:50%; background:radial-gradient(closest-side, rgba(240,195,90,.55), rgba(240,195,90,.18) 60%, transparent); }
+.spot.red { background:radial-gradient(closest-side, rgba(255,138,126,.55), rgba(255,138,126,.18) 60%, transparent); }
+.scr { left:624px; top:64px; width:672px; height:362px; }
+.scr .k, .pf .k { font-size:15px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+.logo { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.logo .big { font-family:var(--display); font-size:150px; line-height:1; text-shadow:0 8px 0 var(--line); }
+.logo .big span, .finale span { color:var(--gold); }
+.logo .sub { font-size:30px; font-weight:700; color:var(--muted); margin-top:10px; }
+.trio { display:flex; gap:12px; margin-top:22px; }
+.trio span { font-weight:800; font-size:24px; padding:6px 18px; border-radius:999px; border:4px solid var(--line); color:var(--card-ink); }
+.trio .g { background:var(--gold); } .trio .b { background:var(--sky); } .trio .m { background:var(--mint); }
+.host { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:30px; }
+.host .url { font-family:var(--display); font-size:50px; background:var(--cream); color:var(--card-ink); padding:14px 26px; border-radius:16px; border:5px solid var(--line); }
+.host .btn { font-family:var(--display); font-size:40px; background:var(--gold); color:var(--card-ink); padding:14px 40px; border-radius:999px; border:5px solid var(--line); box-shadow:6px 6px 0 var(--line); }
+.join { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+.join .code { font-family:var(--display); font-size:130px; letter-spacing:.12em; color:var(--gold); text-shadow:0 7px 0 var(--line); line-height:1; }
+.join .chips { display:flex; gap:10px; }
+.join .chips span { font-weight:800; font-size:22px; padding:6px 14px; border-radius:999px; background:var(--panel2); border:3px solid var(--line); }
+.join .chips .late { opacity:0; background:var(--mint); color:var(--card-ink); }
+.on .join .chips .late { animation:pop .45s cubic-bezier(.2,1.5,.4,1) forwards; animation-delay:var(--d); }
+.join .k2 { color:var(--muted); font-size:22px; font-weight:600; }
+.roles { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.rc { border:5px solid var(--line); border-radius:18px; padding:14px 18px; color:var(--card-ink); }
+.rc .rk { font-family:var(--display); font-size:38px; }
+.rc p { margin:2px 0 0; font-size:22px; font-weight:700; }
+.rc.gold { background:var(--gold); } .rc.blue { background:var(--sky); } .rc.green { background:var(--mint); } .rc.red { background:#ff8a7e; }
+.lab { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:16px; align-content:center; }
+.card { width:250px; height:150px; border-radius:18px; border:5px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--display); font-size:32px; color:var(--card-ink); text-align:center; box-shadow:6px 6px 0 var(--line); }
+.card small { font-family:var(--body); font-weight:800; font-size:16px; letter-spacing:.14em; text-transform:uppercase; opacity:.7; }
+.card.item { background:var(--cream); transform:rotate(-4deg); } .card.func { background:var(--violet); transform:rotate(3deg); }
+.plus { font-family:var(--display); font-size:60px; color:var(--gold); }
+.named { width:100%; display:flex; align-items:center; justify-content:center; gap:12px; font-family:var(--display); font-size:34px; color:var(--gold); }
+.named path, .prod svg path { fill:none; stroke:var(--cream); stroke-width:7; stroke-linecap:round; stroke-linejoin:round; }
+.sheet { background:var(--cream); color:var(--card-ink); border-radius:18px; border:5px solid var(--line); padding:18px 22px; display:flex; flex-direction:column; gap:12px; }
+.shname { font-family:var(--display); font-size:34px; display:flex; align-items:center; gap:14px; }
+.ph { display:inline-block; width:66px; height:66px; border-radius:14px; border:3px solid var(--line); background:#cfd6ff url(faces/pro-cut.png) no-repeat; background-size:184px auto; background-position:-58px -4px; flex:none; }
+.sheet .row { font-size:26px; font-weight:600; display:flex; align-items:center; gap:10px; }
+.sheet .row b { font-weight:800; font-size:18px; letter-spacing:.12em; text-transform:uppercase; width:150px; opacity:.65; }
+.sheet .q { display:inline-flex; width:40px; height:40px; align-items:center; justify-content:center; border-radius:10px; background:#e5ddff; border:3px solid var(--line); font-family:var(--display); }
+.sheet .sec { color:#b4231a; }
+.pitch { display:flex; gap:14px; }
+.pf { flex:1.15; background:var(--panel); border:4px solid var(--line); border-radius:16px; padding:12px; }
+.pf .top { display:flex; gap:10px; align-items:center; margin:6px 0 10px; }
+.pf .nm { font-family:var(--display); font-size:24px; line-height:1.05; }
+.secret { position:relative; margin-top:9px; height:46px; border-radius:10px; border:3px solid var(--line); background:#3a1530; color:#ffb3aa; font-weight:800; font-size:20px; display:flex; align-items:center; padding:0 12px; }
+.secret .open { position:absolute; inset:-3px; border-radius:10px; border:3px solid var(--line); background:var(--gold); color:var(--card-ink); display:flex; align-items:center; gap:8px; padding:0 12px; font-size:19px; opacity:0; }
+.on .secret .open { animation:flip .5s ease-out forwards; animation-delay:var(--d); }
+.prod .price { font-family:var(--display); font-size:34px; color:#ff8a7e; margin-top:6px; }
+.close { display:flex; gap:16px; }
+.close .half { flex:1; background:var(--panel); border:4px solid var(--line); border-radius:16px; padding:22px; font-size:30px; font-weight:700; display:flex; flex-direction:column; justify-content:center; }
+.close .half .k { font-family:var(--display); font-size:44px; letter-spacing:0; text-transform:none; color:var(--gold); margin-bottom:8px; }
+.reveal { display:flex; flex-direction:column; gap:7px; }
+.bars { display:flex; flex-direction:column; gap:6px; }
+.bar { display:flex; align-items:center; gap:10px; font-weight:700; font-size:20px; }
+.bar span { width:130px; } .bar em { font-style:normal; font-family:var(--display); width:56px; text-align:right; }
+.bar i { flex:1; height:22px; border-radius:8px; background:var(--panel2); border:3px solid var(--line); position:relative; overflow:hidden; }
+.bar i:after { content:''; position:absolute; left:0; top:0; bottom:0; width:var(--w); background:var(--mint); transform-origin:left; transform:scaleX(0); }
+.on .bar i:after { animation:grow .8s ease-out forwards; animation-delay:var(--d); }
+@keyframes grow { to{transform:scaleX(1)} }
+.plusline { font-size:19px; font-weight:700; color:var(--muted); }
+.plusline b { color:var(--mint); }
+.total { position:absolute; right:10px; bottom:6px; font-family:var(--display); font-size:64px; color:var(--mint); text-shadow:0 6px 0 var(--line); }
+.next { position:absolute; left:0; bottom:16px; font-weight:800; font-size:24px; background:var(--gold); color:var(--card-ink); padding:6px 16px; border-radius:999px; border:4px solid var(--line); }
+.clock { left:1330px; top:120px; font-family:var(--display); font-size:64px; background:var(--red); color:#fff; padding:6px 24px; border-radius:20px; border:6px solid var(--line); box-shadow:8px 8px 0 var(--line); }
+.chal { left:720px; top:110px; width:480px; padding:16px 20px; background:#ffd5cf; color:var(--card-ink); border:5px solid var(--line); border-radius:20px; box-shadow:8px 8px 0 var(--line); font-weight:800; font-size:28px; line-height:1.15; transform:rotate(3deg); }
+.chal .k { color:var(--red); font-size:16px; letter-spacing:.14em; text-transform:uppercase; }
+.chal small { display:block; font-size:18px; font-weight:700; opacity:.75; margin-top:6px; }
+.money { opacity:0; }
+.finale { left:0; right:0; top:330px; text-align:center; font-family:var(--display); font-size:170px; color:var(--cream); text-shadow:0 10px 0 var(--line), 0 0 40px rgba(240,195,90,.5); opacity:0; }
+.on .finale { animation:finale .7s cubic-bezier(.2,1.6,.4,1) forwards; animation-delay:var(--d); }
+@keyframes finale { 0%{opacity:0;transform:scale(.2) rotate(-8deg)} 100%{opacity:1;transform:scale(1) rotate(-3deg)} }
+.bub { position:absolute; }
+.cap span { font-size:40px; }
+
+.bub.sc { background:var(--mint); }
+.prog { position:absolute; left:0; bottom:0; height:8px; background:var(--gold); width:0; }
+</style></head>
+<body><div id="stage">
+<section id="s" data-t="0" data-len="200">
+  <!-- spotlights sit behind the people -->
+  <div class="abs spot pop" data-in="L6" data-out="L8" style="left:170px;top:420px;width:360px;height:500px"></div>
+  <div class="abs spot pop" data-in="L8" data-out="L10" style="left:1440px;top:500px;width:360px;height:440px"></div>
+  <div class="abs spot pop" data-in="L10" data-out="L12" style="left:590px;top:540px;width:420px;height:420px"></div>
+  <div class="abs spot red pop" data-in="L12" data-out="L14" style="left:970px;top:540px;width:420px;height:420px"></div>
+
+  <!-- top-left title per stage -->
+  <div class="abs title pop" data-in="L1-0.8" data-out="L3-0.6"><div class="eyebrow">How to play</div><h2>P!TCH</h2></div>
+  <div class="abs title pop" data-in="L3-0.6" data-out="L6-0.6"><div class="eyebrow">Step 1</div><h2>Get set up</h2></div>
+  <div class="abs title pop" data-in="L6-0.6" data-out="L14-0.6"><div class="eyebrow">Step 2</div><h2>Who's who</h2></div>
+  <div class="abs title pop" data-in="L14-0.6" data-out="L17-0.6"><div class="eyebrow">Stage 1</div><h2>Creation Lab</h2><div class="timer">2:00</div></div>
+  <div class="abs title pop" data-in="L17-0.6" data-out="L26-0.6"><div class="eyebrow">Stage 2</div><h2>The Pitch</h2><div class="timer">5:00</div></div>
+  <div class="abs title pop" data-in="L26-0.6" data-out="L33-0.6"><div class="eyebrow">Stage 2</div><h2>SCREW!s</h2><div class="timer red">Watch out</div></div>
+  <div class="abs title pop" data-in="L33-0.6" data-out="L36-0.6"><div class="eyebrow">Stage 3</div><h2>Objections<br>+ Close</h2><div class="timer">0:45</div></div>
+  <div class="abs title pop" data-in="L36-0.6" data-out="L41-0.6"><div class="eyebrow">Stage 4</div><h2>Money<br>Reveal</h2></div>
+  <div class="abs title pop" data-in="L41-0.6"><div class="eyebrow">Your turn</div><h2>Let's play</h2></div>
+
+  <!-- the TV and its screens -->
+  <div class="abs tv rise" data-in="L1-1"></div>
+  <div class="abs scr pop logo" data-in="L1-0.6" data-out="L3-0.6"><div class="big">P<span>!</span>TCH</div><div class="sub">The party game of impossible sales</div><div class="trio"><span class="g">Sell</span><span class="b">Buy</span><span class="m">Invest</span></div></div>
+  <div class="abs scr pop host" data-in="L3-0.6" data-out="L4"><div class="url">playpitch.netlify.app</div><div class="btn">Host a game</div></div>
+  <div class="abs scr pop join" data-in="L4" data-out="L6-0.6"><div class="k">Join code</div><div class="code">JAZZ</div><div class="chips"><span>Sam</span><span>Jo</span><span class="late" data-in="L5+1.2" style="--d:0s">Kim ✓</span><span>Max</span><span>Lee</span></div><div class="k2">No app needed: just a phone browser</div></div>
+  <div class="abs scr roles pop" data-in="L6-0.6" data-out="L14-0.6">
+    <div class="rc gold pop" data-in="L6"><div class="rk">Peddler</div><p>Sells the invention</p></div>
+    <div class="rc blue pop" data-in="L8"><div class="rk">Prospect</div><p>Real first name, new life story</p></div>
+    <div class="rc green pop" data-in="L10+1.6"><div class="rk">Scorers</div><p>Track facts, hand out money</p></div>
+    <div class="rc red pop" data-in="L12"><div class="rk">Screwers</div><p>Make trouble</p></div>
+  </div>
+  <div class="abs scr lab pop" data-in="L14-0.6" data-out="L16">
+    <div class="card item pop" data-in="L14+2.2"><small>Item</small>Hot tub</div>
+    <div class="plus pop" data-in="L14+2.9">+</div>
+    <div class="card func pop" data-in="L14+3.4"><small>Function</small>Plays smooth jazz</div>
+    <div class="named pop" data-in="L15+3.2"><svg viewBox="0 0 400 220" width="150" height="82"><path d="M40 120 Q40 190 120 195 L290 195 Q360 190 360 120 Z M30 120 L370 120"/><path d="M110 100 Q120 80 110 60 Q100 40 115 20 M200 100 Q210 80 200 60 Q190 40 205 20 M290 100 Q300 80 290 60 Q280 40 295 20"/></svg><div>The Jazz-uzzi 3000</div></div>
+  </div>
+  <div class="abs scr sheet pop" data-in="L16" data-out="L17-0.6">
+    <div class="shname"><i class="ph"></i>Heather Puddlesworth</div>
+    <div class="row pop" data-in="L16+3.4"><b>Fun fact</b> Collects snow globes</div>
+    <div class="row pop" data-in="L16+4.6"><b>Hidden facts</b> <span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span></div>
+    <div class="row sec pop" data-in="L16+6.6"><b>Secret</b> 🔒 one big secret</div>
+  </div>
+  <div class="abs scr pitch pop" data-in="L17-0.6" data-out="L33-0.6">
+    <div class="pf"><div class="k">Prospect portfolio</div>
+      <div class="top"><i class="ph"></i><div class="nm">Heather<br>Puddlesworth</div></div>
+      <div class="facts">
+        <div class="fact">?<small>+$5</small></div>
+        <div class="fact">?<small>+$5</small></div>
+        <div class="fact">?<small>+$5</small><div class="open" data-in="L21"><small>Family</small>3 kids</div></div>
+        <div class="fact">?<small>+$5</small></div>
+        <div class="fact">?<small>+$5</small></div>
+        <div class="fact">?<small>+$5</small></div>
+      </div>
+      <div class="secret">Secret: 🔒<div class="open" data-in="L25"><b>Napped on lifeguard duty</b> +$25</div></div>
+    </div>
+    <div class="prod"><div class="k">The product</div>
+      <svg viewBox="0 0 400 220" width="240" height="132" style="margin-top:12px"><path d="M40 120 Q40 190 120 195 L290 195 Q360 190 360 120 Z M30 120 L370 120"/><path d="M110 100 Q120 80 110 60 Q100 40 115 20 M200 100 Q210 80 200 60 Q190 40 205 20 M290 100 Q300 80 290 60 Q280 40 295 20"/></svg>
+      <div class="nm">The Jazz-uzzi 3000</div><div class="price pop" data-in="L27+1">$10,000</div></div>
+  </div>
+  <div class="abs money" data-in="L21" style="left:900px;top:150px">+$5</div>
+  <div class="abs money" data-in="L25" style="left:820px;top:330px">+$25</div>
+  <div class="abs money" data-in="L32+1.2" style="left:1400px;top:470px">+$10</div>
+  <div class="abs scr close pop" data-in="L33-0.6" data-out="L36-0.6">
+    <div class="half pop" data-in="L33+0.8"><div class="k">Objections</div>The Prospect pushes back</div>
+    <div class="half pop" data-in="L33+1.8"><div class="k">The Close</div>Ask for the sale</div>
+  </div>
+  <div class="abs scr reveal pop" data-in="L36-0.6" data-out="L41-0.6">
+    <div class="k">Money reveal · The Jazz-uzzi 3000</div>
+    <div class="bars">
+      <div class="bar"><span>Listening</span><i data-in="L36+2.5" style="--w:84%"></i><em>$42</em></div>
+      <div class="bar"><span>Product fit</span><i data-in="L36+2.9" style="--w:76%"></i><em>$38</em></div>
+      <div class="bar"><span>Charm</span><i data-in="L36+3.3" style="--w:96%"></i><em>$48</em></div>
+      <div class="bar"><span>Objections</span><i data-in="L36+3.7" style="--w:70%"></i><em>$35</em></div>
+      <div class="bar"><span>The close</span><i data-in="L36+4.1" style="--w:70%"></i><em>$35</em></div>
+      <div class="bar"><span>Creativity</span><i data-in="L36+4.5" style="--w:84%"></i><em>$42</em></div>
+    </div>
+    <div class="plusline pop" data-in="L38+0.6">Scores $240 + fact $5 + secret $25 = <b>$270</b></div>
+    <div class="total pop" data-in="L39">$270</div>
+    <div class="next pop" data-in="L40">Next Peddler up! Most money wins.</div>
+  </div>
+  <div class="abs scr host pop" data-in="L41-0.6"><div class="url">playpitch.netlify.app</div><div class="btn">Grab a TV + friends</div></div>
+
+  <!-- SCREW! + challenge cards -->
+  <div class="abs screwcard pop" data-in="L27-0.2" data-out="L29+0.5">
+    <svg viewBox="-4 -2 128 130"><g transform="rotate(40 60 62)"><path d="M52 36 H68 V98 L60 120 L52 98 Z" fill="#e2584c" stroke="#3a0805" stroke-width="2.5"/><path d="M45 45 L75 35 M45 55 L75 45 M45 65 L75 55 M45 75 L75 65 M45 85 L75 75 M45 95 L75 85" stroke="#ff7a6b" stroke-width="4"/><path d="M31 16 Q60 26 89 16 L68 38 Q60 41 52 38 Z" fill="#ef4b3f" stroke="#3a0805" stroke-width="2.5"/><ellipse cx="60" cy="15" rx="29" ry="8.5" fill="#ff8f84" stroke="#3a0805" stroke-width="2.5"/></g></svg>
+    <div class="k">SCREW!</div><div class="t">Sticker Shock</div><p>“It costs $10,000. Justify the price.”</p>
+  </div>
+  <div class="abs clock pop" data-in="L29" data-out="L30">0:15</div>
+  <div class="abs stamp" data-in="L30+0.3" data-out="L31+1">Nailed it! ✓</div>
+  <div class="abs chal pop" data-in="L31+3" data-out="L33-0.6"><div class="k">Secret challenge</div>Use a fancy British accent<small>+$10 if the Peddler doesn't notice</small></div>
+
+  <!-- people are drawn by the script below into these slots -->
+  <svg class="who" id="ped" style="left:200px;top:470px" width="300" height="560" viewBox="-150 -440 300 560"></svg>
+  <div class="chair abs"></div>
+  <svg class="who" id="pro" style="left:1470px;top:570px" width="300" height="560" viewBox="-150 -440 300 560"></svg>
+  <div class="abs" style="left:1450px;top:880px;width:340px;height:210px;background:#3f6f9a;border:6px solid var(--line);border-top:0;border-radius:0;clip-path:inset(20px 0 0 0)"></div>
+  <svg class="who" id="s1" style="left:600px;top:610px" width="260" height="500" viewBox="-130 -440 260 500"></svg>
+  <svg class="who" id="s2" style="left:790px;top:610px" width="260" height="500" viewBox="-130 -440 260 500"></svg>
+  <svg class="who" id="w1" style="left:980px;top:610px" width="260" height="500" viewBox="-130 -440 260 500"></svg>
+  <svg class="who" id="w2" style="left:1170px;top:610px" width="260" height="500" viewBox="-130 -440 260 500"></svg>
+  <div class="couch-arm abs" style="left:500px"></div><div class="couch-arm abs" style="left:1340px"></div>
+  <div class="couch-back abs"></div>
+  <!-- floor tags -->
+  <div class="abs tag" style="left:250px;top:1010px;background:var(--gold)">Peddler</div>
+  <div class="abs tag" style="left:742px;top:1010px;background:var(--mint)">Scorers</div>
+  <div class="abs tag" style="left:1110px;top:1010px;background:#ff8a7e">Screwers</div>
+  <div class="abs tag" style="left:1510px;top:1010px;background:var(--sky)">Prospect · Heather</div>
+
+
+  <!-- narrator captions and speech bubbles are made by the timeline script -->
+  <div class="abs cap" id="cap"></div>
+  <div class="abs finale" data-in="L42">Let's P<span>!</span>TCH!</div>
+</section>
+<div class="prog" id="prog"></div>
+</div>
+<script>
+/* A cartoon player, drawn from the leadership team's headshots. Origin is between the feet; the head is at y = -320. */
+function person(o, id) {
+  const ink = '#1a1230', W = o.W || 70, sw = 'stroke="' + ink + '" stroke-width="5"';
+  const fx = (o.face || 64) / 64, fy = (o.faceH || 64) / 64;
+  const hairFill = o.tip ? 'url(#hg-' + id + ')' : o.hair;
+  const defs = '<defs>' + (o.tip ? '<linearGradient id="hg-' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0.4" stop-color="' + o.hair + '"/><stop offset="1" stop-color="' + o.tip + '"/></linearGradient>' : '') +
+    ((o.dots || o.hem) ? '<pattern id="dt-' + id + '" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="2.6" fill="' + (o.dots || o.hem) + '"/></pattern>' : '') + '</defs>';
+  const head = (s) => '<g transform="translate(0,-320) scale(' + fx + ',' + fy + ') translate(0,320)">' + s + '</g>';
+  const back = {
+    longWavy: '<path d="M-72 -330 Q-84 -282 -92 -236 Q-104 -208 -86 -186 Q-100 -160 -80 -136 Q-60 -150 -40 -150 L40 -150 Q60 -150 80 -136 Q100 -160 86 -186 Q104 -208 92 -236 Q84 -282 72 -330 Z" fill="' + hairFill + '" ' + sw + '/>' +
+      '<path d="M-82 -232 Q-92 -210 -80 -192 M82 -232 Q92 -210 80 -192 M-84 -178 Q-92 -160 -80 -146 M84 -178 Q92 -160 80 -146" fill="none" stroke="' + ink + '" stroke-width="3" opacity=".5"/>',
+    volume: '<path d="M-70 -340 Q-104 -300 -96 -258 Q-110 -232 -90 -212 Q-96 -192 -74 -184 Q-60 -196 -58 -214 L58 -214 Q60 -196 74 -184 Q96 -192 90 -212 Q110 -232 96 -258 Q104 -300 70 -340 Z" fill="' + hairFill + '" ' + sw + '/>'
+  }[o.style] || '';
+  const front = {
+    quiff: '<path d="M-60 -322 Q-68 -372 -40 -388 Q-24 -428 20 -424 Q70 -414 64 -330 Q58 -356 34 -366 Q0 -356 -26 -372 Q-50 -360 -60 -322Z" fill="' + o.hair + '" ' + sw + '/><path d="M-20 -404 Q10 -414 40 -398" fill="none" stroke="' + ink + '" stroke-width="3" opacity=".45"/>',
+    centerPart: '<path d="M-68 -290 Q-76 -402 0 -404 Q76 -402 68 -290 Q60 -350 14 -376 Q4 -364 -2 -376 Q-56 -352 -68 -290Z" fill="' + o.hair + '" ' + sw + '/>',
+    sideSweep: '<path d="M-70 -296 Q-80 -404 6 -404 Q80 -398 70 -300 Q64 -346 40 -360 Q-6 -348 -44 -330 Q-58 -322 -70 -296Z" fill="' + o.hair + '" ' + sw + '/><path d="M-30 -390 Q10 -380 52 -356" fill="none" stroke="' + ink + '" stroke-width="3" opacity=".45"/>',
+    heather: '<path d="M-70 -292 Q-80 -404 4 -404 Q80 -400 70 -292 Q62 -348 30 -370 Q-6 -350 -50 -352 Q-64 -330 -70 -292Z" fill="' + o.hair + '" ' + sw + '/>' +
+      '<path d="M-20 -398 Q-48 -380 -60 -336 Q-68 -296 -84 -256 Q-92 -230 -84 -200" fill="none" stroke="' + o.streak + '" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M44 -388 Q64 -360 70 -316 Q76 -280 90 -244 Q96 -222 88 -196" fill="none" stroke="' + o.streak + '" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M-74 -236 Q-90 -196 -82 -160" fill="none" stroke="' + o.streak + '" stroke-width="6" stroke-linecap="round" opacity=".8"/>',
+    bald: '<ellipse cx="-22" cy="-366" rx="16" ry="8" fill="#fff" opacity=".45"/>',
+    crew: '<path d="M-62 -322 Q-68 -378 -30 -390 Q0 -398 30 -390 Q68 -378 62 -322 Q54 -350 40 -358 Q0 -366 -40 -358 Q-54 -350 -62 -322Z" fill="' + o.hair + '" ' + sw + '/>' +
+      '<path d="M-36 -374 l4 -8 M-18 -380 l3 -9 M0 -382 l2 -9 M18 -380 l3 -9 M36 -374 l4 -8" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" opacity=".5"/>'
+  }[o.front || o.style] || '';
+  const beard = o.beard === 'short' ? '<path d="M-62 -322 Q-62 -266 0 -256 Q62 -266 62 -322 Q54 -290 30 -284 Q0 -276 -30 -284 Q-54 -290 -62 -322Z" fill="' + o.beardColor + '" stroke="' + ink + '" stroke-width="4"/><path d="M-24 -302 Q0 -312 24 -302" fill="none" stroke="' + o.beardColor + '" stroke-width="7" stroke-linecap="round"/>'
+    : o.beard === 'goatee' ? '<path d="M-26 -282 Q0 -240 26 -282 Q14 -268 0 -266 Q-14 -268 -26 -282Z" fill="' + o.beardColor + '" stroke="' + ink + '" stroke-width="4"/><path d="M-28 -300 Q0 -312 28 -300 L24 -284 M-28 -300 L-24 -284" fill="none" stroke="' + o.beardColor + '" stroke-width="8" stroke-linecap="round"/>' : '';
+  const brow = o.brow || o.hair;
+  const sleeve = o.sleeve || o.shirt;
+  const hand = '<circle cx="0" cy="118" r="18" fill="' + o.skin + '" ' + sw + '/>' + (o.nails ? '<path d="M-8 130 Q0 136 8 130" stroke="' + o.nails + '" stroke-width="5" fill="none" stroke-linecap="round"/>' : '');
+  const arm = (side) => '<g transform="translate(' + (side * (W - 10)) + ',-238)"><g class="arm arm-' + (side > 0 ? 'r' : 'l') + '">' +
+    '<rect x="-16" y="-6" width="32" height="118" rx="15" fill="' + sleeve + '" ' + sw + '/>' + hand +
+    (o.card && side > 0 ? '<g class="card"><rect x="-38" y="118" width="76" height="100" rx="10" fill="#e2584c" ' + sw + '/><text x="0" y="176" text-anchor="middle" font-family="Archivo Black" font-size="19" fill="#fff">SCREW!</text></g>' : '') +
+    '</g></g>';
+  const legs = o.seated ? '' : '<rect x="-42" y="-122" width="36" height="124" rx="16" fill="' + (o.pants || '#2d3f7a') + '" ' + sw + '/><rect x="6" y="-122" width="36" height="124" rx="16" fill="' + (o.pants || '#2d3f7a') + '" ' + sw + '/>' +
+    '<ellipse cx="-28" cy="4" rx="28" ry="12" fill="' + (o.shoes || ink) + '" ' + sw + '/><ellipse cx="28" cy="4" rx="28" ry="12" fill="' + (o.shoes || ink) + '" ' + sw + '/>';
+  const trim = o.trim || ink;
+  const top = {
+    suit: '<path d="M-30 -262 L0 -206 L30 -262 Z" fill="' + o.inner + '" stroke="' + ink + '" stroke-width="4"/>' +
+      '<path d="M-34 -262 L-6 -210 L-22 -196 M34 -262 L6 -210 L22 -196" fill="none" stroke="' + trim + '" stroke-width="4" stroke-linejoin="round"/>' +
+      (o.belt ? '<rect x="' + (-W + 4) + '" y="-128" width="' + (2 * W - 8) + '" height="12" fill="' + o.belt + '"/>' : ''),
+    sweater: '<path d="M-30 -264 Q0 -244 30 -264" fill="none" stroke="' + trim + '" stroke-width="5"/>' +
+      (o.hem ? '<rect x="' + (-W + 3) + '" y="-134" width="' + (2 * W - 6) + '" height="22" fill="url(#dt-' + id + ')" />' : ''),
+    cowl: '<path d="M-50 -262 Q-40 -226 0 -222 Q40 -226 50 -262 Q30 -244 0 -244 Q-30 -244 -50 -262Z" fill="' + o.inner + '" stroke="' + ink + '" stroke-width="4"/>' +
+      '<path d="M-36 -240 Q0 -230 36 -240" fill="none" stroke="' + ink + '" stroke-width="3" opacity=".4"/>',
+    shirt: '<path d="M-28 -264 L-4 -248 L-12 -234 Z M28 -264 L4 -248 L12 -234 Z" fill="' + o.shirt + '" stroke="' + ink + '" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M0 -246 L0 -116" stroke="' + ink + '" stroke-width="3" opacity=".35"/>'
+  }[o.top] || '';
+  const phone = o.phone ? '<g transform="translate(0,-172)"><rect x="-30" y="-44" width="60" height="88" rx="10" fill="#0e0826" ' + sw + '/><rect class="glow" x="-22" y="-34" width="44" height="66" rx="5" fill="' + (o.glowColor || '#82d69c') + '"/><circle class="tap" cx="0" cy="0" r="16" fill="none" stroke="#fff" stroke-width="5"/></g>' : '';
+  const torso = '<rect x="' + (-W) + '" y="-266" width="' + (2 * W) + '" height="158" rx="46" fill="' + o.shirt + '" ' + sw + '/>' +
+    (o.dots ? '<rect x="' + (-W + 3) + '" y="-263" width="' + (2 * W - 6) + '" height="152" rx="43" fill="url(#dt-' + id + ')"/>' : '');
+  return defs + '<g class="bob"><g class="body">' + legs +
+    (o.phone ? '' : arm(-1) + arm(1)) + head(back) +
+    torso + top +
+    (o.photo ? photoHead(o.photo, id, ink) : drawnFace()) +
+    (o.sweat ? '<path class="sweat" d="M80 -372 Q92 -350 80 -342 Q68 -350 80 -372Z" fill="#9fd8ff" stroke="' + ink + '" stroke-width="3"/>' : '') +
+    (o.phone ? phone + arm(-1) + arm(1) : '') +
+    '</g></g>';
+  function drawnFace() { return '<ellipse cx="0" cy="-320" rx="' + (o.face || 64) + '" ry="' + (o.faceH || 64) + '" fill="' + o.skin + '" ' + sw + '/>' + head(beard + front) +
+    '<path d="M-34 -348 Q-22 -356 -10 -348 M10 -348 Q22 -356 34 -348" fill="none" stroke="' + brow + '" stroke-width="6" stroke-linecap="round"/>' +
+    '<g transform="translate(0,-326)"><g class="eyes"><ellipse cx="-22" cy="0" rx="7" ry="9" fill="' + ink + '"/><ellipse cx="22" cy="0" rx="7" ry="9" fill="' + ink + '"/><circle cx="-20" cy="-3" r="2.5" fill="#fff"/><circle cx="24" cy="-3" r="2.5" fill="#fff"/></g></g>' +
+    '<circle cx="' + (-40 * fx) + '" cy="-300" r="9" fill="#ff8f84" opacity=".4"/><circle cx="' + (40 * fx) + '" cy="-300" r="9" fill="#ff8f84" opacity=".4"/>' +
+    '<g transform="translate(0,-292)"><g class="mouth"><path d="M-22 -4 Q0 -6 22 -4 Q20 16 0 18 Q-20 16 -22 -4Z" fill="' + (o.lips ? '#7a1f2b' : '#5a1a1a') + '" stroke="' + (o.lips || ink) + '" stroke-width="4"/><path d="M-17 -2 Q0 -3 17 -2 L15 4 Q0 6 -15 4Z" fill="#fff"/></g></g>' +
+    ''; }
+}
+/* A real face lifted from the headshot (background removed): ph = { w, h, cx, cy, hh } in photo pixels,
+   where (cx, cy) is the middle of the head and hh is its height, hair to chin. Drawn as a sticker with an ink outline. */
+function photoHead(ph, id, ink) {
+  const CY = -326, k = (2 * 88 * 0.95) / ph.hh;
+  const img = '<image href="faces/' + id + '-cut.png" x="' + (-ph.cx * k) + '" y="' + (CY - ph.cy * k) + '" width="' + (ph.w * k) + '" height="' + (ph.h * k) + '" preserveAspectRatio="none"/>';
+  return '<defs><clipPath id="cp-' + id + '"><ellipse cx="0" cy="' + (CY - 20) + '" rx="' + (ph.rx || 112) + '" ry="' + (ph.ry || 118) + '"/></clipPath>' +
+    '<filter id="ol-' + id + '" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d"/><feFlood flood-color="' + ink + '"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
+    '<g transform="translate(0,-250)"><g class="talkhead"><g transform="translate(0,250)">' +
+    '<g filter="url(#ol-' + id + ')"><g clip-path="url(#cp-' + id + ')">' + img + '</g></g>' +
+    '</g></g></g>';
+}
+// Outfits are what each person wears in their headshot; the role shows on the phone glow and the name tags below.
+const cast = {
+  ped: { photo: { w: 577, h: 913, cx: 293, cy: 168, hh: 250 }, W: 58, face: 58, faceH: 66, skin: '#f3c9a8', shirt: '#2f55a8', inner: '#f7f7f4', top: 'suit', trim: '#16306e', belt: '#7a4a26', pants: '#2a4590', shoes: '#4a2c18', hair: '#b08455', brow: '#7c5a36', style: 'quiff', beard: 'short', beardColor: '#a87c52', sweat: true, bd: '0s' },
+  pro: { photo: { w: 596, h: 897, cx: 297, cy: 126, hh: 222 }, W: 88, face: 70, faceH: 66, skin: '#f8dccb', shirt: '#5b3a30', inner: '#6b463a', top: 'cowl', hair: '#6e2e1c', tip: '#9a4a2a', streak: '#e2b872', style: 'longWavy', front: 'heather', lips: '#c0392b', seated: true, bd: '-1.1s' },
+  s1: { photo: { w: 682, h: 907, cx: 363, cy: 140, hh: 230 }, W: 86, face: 66, faceH: 68, skin: '#f7d8c4', shirt: '#232a52', trim: '#3a4378', top: 'sweater', hem: '#d9b35a', hair: '#3a2418', tip: '#a87a4e', style: 'longWavy', front: 'centerPart', seated: true, phone: true, bd: '-.6s' },
+  s2: { photo: { w: 562, h: 892, cx: 314, cy: 115, hh: 200 }, W: 62, face: 60, faceH: 66, skin: '#f2c6a8', shirt: '#3d65b0', inner: '#f4f4f2', top: 'suit', trim: '#24427e', hair: '#a8683a', brow: '#a8683a', style: 'bald', beard: 'short', beardColor: '#b5763f', seated: true, phone: true, bd: '-2s' },
+  w1: { photo: { w: 636, h: 867, cx: 295, cy: 140, hh: 215 }, W: 90, face: 70, faceH: 64, skin: '#f4ceb4', shirt: '#25222b', inner: '#131118', top: 'suit', trim: '#55505e', hair: '#241612', style: 'volume', front: 'sideSweep', lips: '#c0392b', nails: '#d0283a', seated: true, phone: true, glowColor: '#ff8a7e', bd: '-1.5s' },
+  w2: { photo: { w: 634, h: 817, cx: 296, cy: 128, hh: 235 }, W: 94, face: 74, faceH: 70, skin: '#efb999', shirt: '#c4c4ee', dots: '#7d7cc4', top: 'shirt', hair: '#9b9b9b', brow: '#7c7c7c', style: 'crew', beard: 'goatee', beardColor: '#8f8a86', seated: true, phone: true, card: true, glowColor: '#ff8a7e', bd: '-.3s' }
+};
+// w2 holds the phone in the left hand so the right arm can raise the SCREW! card
+Object.keys(cast).forEach((id) => {
+  const el = document.getElementById(id);
+  el.style.setProperty('--bd', cast[id].bd);
+  if (cast[id].phone) el.classList.add('phone-hold');
+  el.innerHTML = person(cast[id], id);
+});
+</script>
+<script>
+(() => {
+/* Timeline: every cue hangs off the recorded lines. Line N starts when line N-1 ends plus a gap,
+   so re-recording a line re-times the whole video. Cues: data-in / data-out = "L14", "L14+2.2", "L3-0.6". */
+const LEN = JSON.parse((x => { x.open('GET', 'voice/lengths.json', false); x.send(); return x.responseText; })(new XMLHttpRequest()));
+const WHO = { narr: [1,2,3,4,6,8,10,12,14,16,17,20,22,26,29,31,33,36,38,40,41], ped: [7,15,18,24,28,35,39], pro: [9,19,23,25,32,34], s1: [11,37], s2: [21], w1: [5,30], w2: [13,27] };
+const SPK = {}; Object.keys(WHO).forEach(k => WHO[k].forEach(n => SPK[n] = k));
+const NEW_STAGE = [3, 6, 14, 17, 26, 33, 36, 41], EXTRA = { 16: 0.6, 30: 1.0, 21: 0.2 };
+const T = {}; let cur = 1.6;
+for (let n = 1; n <= 41; n++) { if (NEW_STAGE.includes(n)) cur += 0.9; cur += EXTRA[n] || 0; T[n] = +cur.toFixed(2); cur += LEN[n] + 0.4; }
+T[42] = +(cur + 0.5).toFixed(2); const END = T[42] + 4.5;
+const at = (s) => { const m = /^L(\d+)([+-][\d.]+)?$/.exec(s); return +(T[+m[1]] + (+m[2] || 0)).toFixed(2); };
+const section = document.getElementById('s'); section.dataset.len = END;
+document.querySelectorAll('[data-in]').forEach(el => el.style.setProperty('--d', at(el.dataset.in) + 's'));
+document.querySelectorAll('[data-out]').forEach(el => el.style.setProperty('--o', at(el.dataset.out) + 's'));
+
+const SAY = {
+  1: 'Welcome to <b>P!TCH</b>, the party game of impossible sales.',
+  2: 'One sells. One buys. <b>Everyone else holds the money.</b>',
+  3: 'Open <b>playpitch.netlify.app</b> on a TV or laptop and tap <b>Host a game</b>.',
+  4: 'Everyone joins on their phone with the <b>4-letter code</b>. No app.',
+  6: 'Every round, one player is the <b>Peddler</b>.',
+  8: 'One player is the <b>Prospect</b>: own first name, brand-new life story.',
+  10: 'Everyone else invests. <b class="m">Scorers</b> track facts and hand out money…',
+  12: '…and the <b class="r">Screwers</b> make trouble.',
+  14: '<b>Creation Lab:</b> pick an Item card and a Function card, then name and sketch it.',
+  16: 'The <b>Prospect</b> gets a fun fact, hidden facts, and <b>one big secret</b>.',
+  17: '<b>The Pitch:</b> 5 minutes to get to know the Prospect and sell.',
+  20: 'Uncover a hidden fact and a <b class="m">Scorer</b> taps it in: <b class="m">+$5</b>.',
+  22: 'The secret ties to the product. <b>Drop hints, never say it.</b>',
+  26: 'Watch out: <b class="r">Screwers</b> can vote a <b class="r">SCREW!</b> card onto the Peddler.',
+  29: '<b>15 seconds</b> to roll with it. Then the <b class="r">Screwers</b> vote.',
+  31: '<b class="r">Screwers</b> slip the Prospect secret challenges: <b class="m">+$10</b>.',
+  33: 'Then come <b>Objections</b> and <b>the Close</b>.',
+  36: '<b>Money Reveal:</b> <b class="m">Scorers</b> rate 6 categories, up to $50 each.',
+  38: 'The Peddler banks the scores, every fact, and the secret.',
+  40: 'Then a new Peddler steps up. <b>Most money at the end wins.</b>',
+  41: 'Grab a TV and some friends: <b>playpitch.netlify.app</b>',
+  5: 'J-A-Z-Z. I\'m in!', 7: 'That\'s me. I could sell sand at the beach.', 9: 'Heather Puddlesworth. Pleasure.',
+  11: 'We keep the score. And the cash.', 13: 'Oh, we\'re gonna have fun.',
+  15: 'A hot tub… that plays smooth jazz. The Jazz-uzzi 3000!', 18: 'So, Heather… any kids at home?',
+  19: 'Three! Mornings are total chaos.', 21: 'Ding! Five bucks.', 23: 'I used to lifeguard. Mostly I just… rested my eyes near the water.',
+  24: 'Wait. You napped on the job!', 25: '…Fine. That\'s twenty-five dollars.', 27: 'SCREW! It costs ten thousand dollars. Justify the price.',
+  28: 'Ten grand? It pays for itself in saved mornings!', 30: 'Okay… that was good.', 32: 'Oh, I simply adore a hot tub, darling.',
+  34: 'I object! My dog would hate this.', 35: 'It has a dog-calming mode. So… can I count you in today?', 37: 'Fair scores only. Mostly.',
+  39: 'Two hundred seventy dollars!'
+};
+const BUB = { ped: ['pe', 'Peddler', 380, 300, '10% 100%', '40px'], pro: ['pr', 'Prospect', 1140, 380, '85% 100%', '430px'],
+  s1: ['sc', 'Scorer', 470, 470, '30% 100%', '200px'], s2: ['sc', 'Scorer', 640, 470, '40% 100%', '200px'],
+  w1: ['sw', 'Screwer', 860, 470, '30% 100%', '200px'], w2: ['sw', 'Screwer', 1010, 470, '45% 100%', '260px'] };
+const cap = document.getElementById('cap'), narr = WHO.narr;
+narr.forEach((n, i) => { const sp = document.createElement('span'); sp.innerHTML = SAY[n]; sp.style.setProperty('--d', (T[n] - 0.2) + 's'); if (narr[i + 1]) sp.style.setProperty('--o', (T[narr[i + 1]] - 0.3) + 's'); cap.appendChild(sp); });
+Object.keys(SAY).map(Number).filter(n => SPK[n] !== 'narr').forEach(n => {
+  const [cls, label, x, y, tail, tx] = BUB[SPK[n]], b = document.createElement('div');
+  b.className = 'abs bub pop ' + cls; b.innerHTML = '<b>' + label + '</b>' + SAY[n];
+  b.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--tail:' + tail + ';--tx:' + tx + ';--d:' + (T[n] - 0.15) + 's;--o:' + (T[n] + LEN[n] + 0.5) + 's';
+  if (SPK[n] !== 'ped' && SPK[n] !== 'pro') b.style.fontSize = '32px';
+  section.insertBefore(b, cap);
+});
+
+// body language, generated as CSS so it rides the same clock
+const A = {}; const add = (sel, a) => (A[sel] = A[sel] || []).push(a);
+const s = (n, d = 0) => (T[n] + d).toFixed(2) + 's';
+Object.keys(SAY).map(Number).filter(n => SPK[n] !== 'narr').forEach(n => add('#' + SPK[n] + ' .talkhead', 'chat .22s ease-in-out ' + s(n, 0.05) + ' ' + Math.max(2, Math.round(LEN[n] / 0.22) - 2) + ' alternate'));
+add('#ped .arm-r', 'pedPoint 2.6s ease-in-out ' + s(7)); add('#ped .arm-r', 'pedArms 2.4s ease-in-out ' + s(15, 3)); add('#ped .arm-l', 'pedArmsL 2.4s ease-in-out ' + s(15, 3));
+add('#ped .arm-r', 'pedArms 2.4s ease-in-out ' + s(39)); add('#ped .arm-l', 'pedArmsL 2.4s ease-in-out ' + s(39));
+add('#ped .arm-r', 'pedPoint 2.6s ease-in-out ' + s(24)); add('#ped .body', 'shake .12s linear ' + s(27, 1.5) + ' 12 alternate');
+add('#ped .sweat', 'sweat 1.8s ease-in ' + s(27, 1.2)); add('#ped .sweat', 'sweat 1.8s ease-in ' + s(28));
+add('#pro .arm-r', 'proUp 2.4s ease-in-out ' + s(19)); add('#pro .arm-l', 'proUpL 2.4s ease-in-out ' + s(19));
+add('#pro .arm-r', 'proUp 2.4s ease-in-out ' + s(34));
+add('#w1 .glow', 'glow 1.6s ease-out ' + s(5)); add('#w1 .tap', 'tap .9s ease-out ' + s(5, 0.3));
+add('#s2 .glow', 'glow 1.2s ease-out ' + s(21)); add('#s2 .tap', 'tap .9s ease-out ' + s(21, 0.1));
+['#s1', '#s2'].forEach(p => { add(p + ' .glow', 'glow 1.2s ease-out ' + s(36, 2.5)); add(p + ' .glow', 'glow 1.2s ease-out ' + s(10, 2)); });
+['#w1', '#w2'].forEach(p => { add(p + ' .glow', 'glow 1.2s ease-out ' + s(26, 2)); add(p + ' .glow', 'glow 1.2s ease-out ' + s(30, -0.6)); add(p + ' .glow', 'glow 1.2s ease-out ' + s(31, 2)); });
+add('#w2 .arm-r', 'raise 3.6s ease-in-out ' + s(27, -0.3)); add('#w2 .card', 'cardOn 3.6s linear ' + s(27, -0.3));
+['#ped', '#pro', '#s1', '#s2', '#w1', '#w2'].forEach(p => add(p + ' .bob', 'bob 2.4s ease-in-out var(--bd, 0s) infinite'));
+['#w1', '#w2'].forEach(p => { add(p + ' .bob', 'hop .5s ease-out ' + s(13) + ' 2 alternate'); add(p + ' .bob', 'hop .5s ease-out ' + s(27, -0.3) + ' 2 alternate'); });
+['#ped', '#pro', '#s1', '#s2', '#w1', '#w2'].forEach((p, i) => add(p + ' .bob', 'hop .4s ease-out ' + (T[42] + 0.05 * i).toFixed(2) + 's 6 alternate'));
+add('#ped .arm-r', 'pedArms 2.4s ease-in-out ' + s(42)); add('#ped .arm-l', 'pedArmsL 2.4s ease-in-out ' + s(42));
+add('#pro .arm-r', 'proUp 2.4s ease-in-out ' + s(42)); add('#pro .arm-l', 'proUpL 2.4s ease-in-out ' + s(42));
+const css = document.createElement('style');
+css.textContent = Object.keys(A).map(k => '.on ' + k + ' { animation:' + A[k].join(', ') + '; }').join('\n');
+document.head.appendChild(css);
+
+window.VOICE = Object.keys(LEN).map(n => ({ t: T[n], src: 'voice/' + String(n).padStart(2, '0') + '.m4a' }));
+window.MUSIC_SWELL = [[T[42] - 0.4, END, 0.75]];
+window.CUE = T;
+})();
+</script>
+<script src="player.js"></script>
+</body></html>
