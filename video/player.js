@@ -17,7 +17,7 @@ function loop(now) { const t = (now - t0) / 1000; show(t); if (t < END + 0.5) { 
 async function music(ctx, dest, at, from) {
   const buf = await ctx.decodeAudioData(await (await fetch('../src/music/groovy-saturday.m4a')).arrayBuffer());
   const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-  const g = ctx.createGain(), lvl = window.VOICE ? 0.2 : 0.8, end = at + END - from; g.gain.value = lvl;
+  const g = ctx.createGain(), lvl = window.VOICE ? 0.13 : 0.8, end = at + END - from; g.gain.value = lvl;
   (window.MUSIC_SWELL || []).forEach(([a, b, v]) => { if (b > from) { g.gain.setValueAtTime(lvl, at + Math.max(0, a - from)); g.gain.linearRampToValueAtTime(v, at + Math.max(0, a - from) + 0.4); g.gain.setValueAtTime(v, at + b - from); } });
   g.gain.setValueAtTime(g.gain.value, end - 3); g.gain.linearRampToValueAtTime(0, end);
   src.connect(g); g.connect(dest); src.start(at, (from % buf.duration));
