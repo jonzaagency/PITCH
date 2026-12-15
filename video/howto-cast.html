@@ -82,6 +82,17 @@ section.on { display:block; }
 .rphone .combo b { color:var(--gold); } .rphone .combo i { font-style:normal; color:var(--sky); }
 .rphone .pbtn { display:block; text-align:center; font-weight:800; font-size:18px; color:var(--card-ink); border:3px solid var(--line); border-radius:12px; padding:8px; box-shadow:3px 3px 0 var(--line); margin-bottom:8px; }
 .rphone .pbtn.g { background:var(--gold); } .rphone .pbtn.v { background:var(--violet); } .rphone .pbtn.r { background:#ff8a7e; } .rphone .pbtn.m { background:var(--mint); }
+.betc { background:linear-gradient(135deg, rgba(240,195,90,.22), rgba(130,214,156,.14)); border:3px solid var(--line); border-radius:14px; padding:8px 8px 2px; }
+.betb { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:6px 0 8px; } .betb .pbtn { margin:0; padding:10px 4px; font-size:17px; background:var(--panel2); color:var(--cream); }
+.betb .pbtn.on { background:var(--mint); color:var(--card-ink); outline:3px solid var(--cream); }
+.rbar { position:absolute; left:12px; right:12px; bottom:14px; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.rbar span { font-size:34px; text-align:center; padding:6px 0; background:var(--panel2); border:3px solid var(--line); border-radius:12px; box-shadow:3px 3px 0 var(--line); }
+.fly { z-index:5; font-size:86px; line-height:1; opacity:0; filter:drop-shadow(0 5px 0 rgba(0,0,0,.35)); }
+.on .fly { animation:flyup 2.6s ease-out forwards; animation-delay:var(--d); }
+@keyframes flyup { 0% { opacity:0; transform:translateY(0) scale(.6); } 12% { opacity:1; transform:translateY(-60px) scale(1.1); } 75% { opacity:1; } 100% { opacity:0; transform:translateY(-520px) translateX(30px) scale(.9); } }
+.soldx { position:absolute; left:150px; top:150px; text-align:center; background:var(--mint); color:var(--card-ink); border:5px solid var(--line); border-radius:18px; box-shadow:6px 6px 0 var(--line); padding:8px 16px; transform:rotate(-4deg); }
+.soldx b { display:block; font-family:var(--display); font-weight:400; font-size:46px; line-height:1.05; }
+.soldx span { font-size:17px; font-weight:800; } .soldx i { font-style:normal; display:inline-block; background:var(--cream); border:2px solid var(--line); border-radius:999px; padding:1px 8px; margin:3px 2px 0; }
 .rphone .field { background:#0f0930; border:3px solid var(--line); border-radius:10px; padding:8px 10px; font-size:19px; font-weight:700; color:var(--gold); }
 .rphone .cardv { background:var(--cream); color:var(--card-ink); border:3px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:8px; }
 .rphone .cardv .t { font-family:var(--display); font-size:21px; } .rphone .cardv .t.r { color:var(--red); }
@@ -205,8 +216,8 @@ section.on { display:block; }
 .close .half .k { font-family:var(--display); font-size:44px; letter-spacing:0; text-transform:none; color:var(--gold); margin-bottom:8px; }
 .reveal { display:flex; flex-direction:column; gap:7px; }
 .bars { display:flex; flex-direction:column; gap:6px; }
-.bar { display:flex; align-items:center; gap:10px; font-weight:700; font-size:20px; }
-.bar span { width:130px; } .bar em { font-style:normal; font-family:var(--display); width:56px; text-align:right; }
+.bar { display:flex; align-items:center; gap:10px; font-weight:700; font-size:22px; }
+.bar span { width:175px; white-space:nowrap; } .bar em { font-style:normal; font-family:var(--display); width:56px; text-align:right; }
 .bar i { flex:1; height:22px; border-radius:8px; background:var(--panel2); border:3px solid var(--line); position:relative; overflow:hidden; }
 .bar i:after { content:''; position:absolute; left:0; top:0; bottom:0; width:var(--w); background:var(--mint); transform-origin:left; transform:scaleX(0); }
 .on .bar i:after { animation:grow .8s ease-out forwards; animation-delay:var(--d); }
@@ -337,6 +348,15 @@ section.on { display:block; }
   <div class="abs money" data-in="L21" style="left:900px;top:150px">+$5</div>
   <div class="abs money" data-in="L23+3.4" style="left:820px;top:150px">+$5</div>
   <div class="abs money" data-in="L32+1.2" style="left:1400px;top:470px">+$10</div>
+  <div class="abs rphone pop" data-in="L43-0.2" data-out="L33-0.8" style="left:450px;top:500px;zoom:.88">
+    <span class="lbl" style="background:#ff8a7e">Investor's phone</span>
+    <div class="hd">Brad <b>$0</b></div>
+    <div class="betc"><h5>💰 Bet on it</h5><p class="note">Will Heather buy it? The right calls split the pot.</p>
+      <div class="betb"><span class="pbtn m on">🤝 SOLD</span><span class="pbtn">🙅 NO SALE</span></div>
+      <p class="note">4 of 4 in · pot $200</p></div>
+    <div class="rbar pop" data-in="L44-0.2"><span>🔥</span><span>😂</span><span>💸</span><span>🙄</span></div>
+  </div>
+  <div class="abs fly" data-in="L44+0.4" style="left:1240px;top:560px">🔥</div><div class="abs fly" data-in="L44+0.8" style="left:1150px;top:620px">😂</div><div class="abs fly" data-in="L44+1.1" style="left:1120px;top:600px">💸</div><div class="abs fly" data-in="L44+1.4" style="left:900px;top:640px">🔥</div><div class="abs fly" data-in="L44+1.7" style="left:1010px;top:580px">🙄</div><div class="abs fly" data-in="L44+2.0" style="left:1050px;top:600px">😂</div><div class="abs fly" data-in="L44+2.3" style="left:1290px;top:620px">🔥</div><div class="abs fly" data-in="L44+2.6" style="left:760px;top:640px">💸</div><div class="abs fly" data-in="L44+2.9" style="left:1200px;top:560px">😂</div><div class="abs fly" data-in="L44+3.2" style="left:980px;top:620px">🔥</div>
   <div class="abs scr close pop" data-in="L33-0.6" data-out="L36-0.6">
     <div class="half pop" data-in="L33+0.8"><div class="k">Objections</div>The Prospect pushes back</div>
     <div class="half pop" data-in="L33+1.8"><div class="k">The Close</div>Ask for the sale</div>
@@ -344,15 +364,13 @@ section.on { display:block; }
   <div class="abs scr reveal pop" data-in="L36-0.6" data-out="L41-0.6">
     <div class="k">Money reveal · The Jazz-uzzi 3000</div>
     <div class="bars">
-      <div class="bar"><span>Listening</span><i data-in="L36+2.5" style="--w:92%"></i><em>$46</em></div>
-      <div class="bar"><span>Product fit</span><i data-in="L36+2.9" style="--w:80%"></i><em>$40</em></div>
-      <div class="bar"><span>Charm</span><i data-in="L36+3.3" style="--w:96%"></i><em>$48</em></div>
-      <div class="bar"><span>Objections</span><i data-in="L36+3.7" style="--w:76%"></i><em>$38</em></div>
-      <div class="bar"><span>The close</span><i data-in="L36+4.1" style="--w:84%"></i><em>$42</em></div>
-      <div class="bar"><span>Creativity</span><i data-in="L36+4.5" style="--w:92%"></i><em>$46</em></div>
+      <div class="bar"><span>The Invention</span><i data-in="L36+0.6" style="--w:92%"></i><em>$46</em></div>
+      <div class="bar"><span>The Pitch</span><i data-in="L36+1.0" style="--w:84%"></i><em>$42</em></div>
+      <div class="bar"><span>The Close</span><i data-in="L36+1.4" style="--w:88%"></i><em>$44</em></div>
     </div>
-    <div class="plusline pop" data-in="L38+0.6">Scores $260 + 2 facts $10 = <b>$270</b></div>
-    <div class="total pop" data-in="L39">$270</div>
+    <div class="soldx pop" data-in="L45"><b>🤝 SOLD!</b><span>Pot $200 · <i>Christi +$100</i> <i>Brad +$100</i></span></div>
+    <div class="plusline pop" data-in="L38+0.6">Scores $132 + 2 facts $10 = <b>$142</b></div>
+    <div class="total pop" data-in="L38+1.6">$142</div>
     <div class="next pop" data-in="L40">Next Peddler up! Most money wins.</div>
   </div>
   <div class="abs scr host pop" data-in="L41-0.6"><div class="url">playpitch.netlify.app</div><div class="btn">Grab a TV + friends</div></div>
@@ -364,7 +382,7 @@ section.on { display:block; }
   </div>
   <div class="abs clock pop" data-in="L29" data-out="L30">0:15</div>
   <div class="abs stamp" data-in="L30+0.3" data-out="L31+1">Nailed it! ✓</div>
-  <div class="abs chal pop" data-in="L31+3" data-out="L33-0.6"><div class="k">Secret challenge</div>Use a fancy British accent<small>+$10 if the Peddler doesn't notice</small></div>
+  <div class="abs chal pop" data-in="L31+3" data-out="L43-0.3"><div class="k">Secret challenge</div>Use a fancy British accent<small>+$10 if the Peddler doesn't notice</small></div>
 
   <!-- people are drawn by the script below into these slots -->
   <svg class="who" id="ped" style="left:200px;top:470px" width="300" height="560" viewBox="-150 -440 300 560"></svg>
@@ -489,12 +507,15 @@ Object.keys(cast).forEach((id) => {
 /* Timeline: every cue hangs off the recorded lines. Line N starts when line N-1 ends plus a gap,
    so re-recording a line re-times the whole video. Cues: data-in / data-out = "L14", "L14+2.2", "L3-0.6". */
 const LEN = JSON.parse((x => { x.open('GET', 'voice/lengths.json', false); x.send(); return x.responseText; })(new XMLHttpRequest()));
-const WHO = { narr: [1,2,3,4,6,8,10,12,14,16,17,20,26,29,31,33,36,38,40,41], ped: [7,15,18,28,35,39], pro: [9,19,23,32,34], s1: [11,37], s2: [21], w1: [5,30], w2: [13,27] };
+const WHO = { narr: [1,2,3,4,6,8,10,12,14,16,17,20,26,29,31,43,44,33,36,45,38,40,41], ped: [7,15,18,28,35], pro: [9,19,23,32,34], s1: [11,37], s2: [21], w1: [5,30], w2: [13,27] };
 const SPK = {}; Object.keys(WHO).forEach(k => WHO[k].forEach(n => SPK[n] = k));
-const NEW_STAGE = [3, 6, 14, 17, 26, 33, 36, 41], EXTRA = { 16: 0.6, 30: 1.0, 21: 0.2 };
-const SKIP = [22, 24, 25]; // the Prospect's secret was retired from the game
+const NEW_STAGE = [3, 6, 14, 17, 26, 33, 36, 41], EXTRA = { 16: 0.6, 30: 1.0, 21: 0.2, 43: 0.3, 45: 0.6 };
+const SKIP = [22, 24, 25, 39]; // the Prospect's secret was retired; $270 is no longer a possible total
+// caption-only beats (no recorded voice): Investor betting, live reactions, the SOLD! payout
+const SILENT = { 43: 4.2, 44: 4.4, 45: 4.2 }; Object.assign(LEN, SILENT);
+const ORDER = [...Array(32).keys()].map(i => i + 1).concat([43, 44, 33, 34, 35, 36, 45, 37, 38, 39, 40, 41]);
 const T = {}; let cur = 1.6;
-for (let n = 1; n <= 41; n++) { if (SKIP.includes(n)) { T[n] = +cur.toFixed(2); continue; } if (NEW_STAGE.includes(n)) cur += 0.9; cur += EXTRA[n] || 0; T[n] = +cur.toFixed(2); cur += LEN[n] + 0.4; }
+for (const n of ORDER) { if (SKIP.includes(n)) { T[n] = +cur.toFixed(2); continue; } if (NEW_STAGE.includes(n)) cur += 0.9; cur += EXTRA[n] || 0; T[n] = +cur.toFixed(2); cur += LEN[n] + 0.4; }
 T[42] = +(cur + 0.5).toFixed(2); const END = T[42] + 4.5;
 const at = (s) => { const m = /^L(\d+)([+-][\d.]+)?$/.exec(s); return +(T[+m[1]] + (+m[2] || 0)).toFixed(2); };
 const section = document.getElementById('s'); section.dataset.len = END;
@@ -518,7 +539,10 @@ const SAY = {
   29: '<b>15 seconds</b> to roll with it. Then the <b class="r">Screwers</b> vote.',
   31: '<b class="r">Screwers</b> slip the Prospect secret challenges: <b class="m">+$10</b>.',
   33: 'Then come <b>Objections</b> and <b>the Close</b>.',
-  36: '<b>Money Reveal:</b> <b class="m">Scorers</b> rate 6 categories, up to $50 each.',
+  36: '<b>Money Reveal:</b> <b class="m">Scorers</b> rate 3 categories, up to $50 each.',
+  43: '<b class="m">Investors</b> bet: will the Prospect buy? <b>SOLD</b> or <b>NO SALE</b>.',
+  44: 'Tap 🔥 😂 💸 🙄 and it flies across the big screen.',
+  45: '<b>SOLD!</b> Investors who called it split the pot.',
   38: 'The Peddler banks the scores and every fact.',
   40: 'Then a new Peddler steps up. <b>Most money at the end wins.</b>',
   41: 'Grab a TV and some friends: <b>playpitch.netlify.app</b>',
@@ -528,8 +552,7 @@ const SAY = {
   19: 'Three! Mornings are total chaos.', 21: 'Ding! Five bucks.', 23: 'I used to lifeguard. Mostly I just… rested my eyes near the water.',
   27: 'SCREW! It costs ten thousand dollars. Justify the price.',
   28: 'Ten grand? It pays for itself in saved mornings!', 30: 'Okay… that was good.', 32: 'Oh, I simply adore a hot tub, darling.',
-  34: 'I object! My dog would hate this.', 35: 'It has a dog-calming mode. So… can I count you in today?', 37: 'Fair scores only. Mostly.',
-  39: 'Two hundred seventy dollars!'
+  34: 'I object! My dog would hate this.', 35: 'It has a dog-calming mode. So… can I count you in today?', 37: 'Fair scores only. Mostly.'
 };
 const BUB = { ped: ['pe', 'Peddler', 380, 300, '10% 100%', '40px'], pro: ['pr', 'Prospect', 1140, 380, '85% 100%', '430px'],
   s1: ['sc', 'Scorer', 470, 470, '30% 100%', '200px'], s2: ['sc', 'Scorer', 640, 470, '40% 100%', '200px'],
@@ -555,6 +578,7 @@ add('#ped .sweat', 'sweat 1.8s ease-in ' + s(27, 1.2)); add('#ped .sweat', 'swea
 add('#pro .arm-r', 'proUp 2.4s ease-in-out ' + s(19)); add('#pro .arm-l', 'proUpL 2.4s ease-in-out ' + s(19));
 add('#pro .arm-r', 'proUp 2.4s ease-in-out ' + s(34));
 add('#w1 .glow', 'glow 1.6s ease-out ' + s(5)); add('#w1 .tap', 'tap .9s ease-out ' + s(5, 0.3));
+add('#s1 .glow', 'glow 1.2s ease-out ' + s(45, 0.8)); add('#w2 .glow', 'glow 1.2s ease-out ' + s(45, 0.8)); add('#w2 .bob', 'hop .5s ease-out ' + s(45, 0.8) + ' 2 alternate');
 add('#s2 .glow', 'glow 1.2s ease-out ' + s(21)); add('#s2 .tap', 'tap .9s ease-out ' + s(21, 0.1));
 ['#s1', '#s2'].forEach(p => { add(p + ' .glow', 'glow 1.2s ease-out ' + s(36, 2.5)); add(p + ' .glow', 'glow 1.2s ease-out ' + s(10, 2)); });
 ['#w1', '#w2'].forEach(p => { add(p + ' .glow', 'glow 1.2s ease-out ' + s(26, 2)); add(p + ' .glow', 'glow 1.2s ease-out ' + s(30, -0.6)); add(p + ' .glow', 'glow 1.2s ease-out ' + s(31, 2)); });
@@ -568,7 +592,7 @@ const css = document.createElement('style');
 css.textContent = Object.keys(A).map(k => '.on ' + k + ' { animation:' + A[k].join(', ') + '; }').join('\n');
 document.head.appendChild(css);
 
-window.VOICE = Object.keys(LEN).filter(n => !SKIP.includes(+n)).map(n => ({ t: T[n], src: 'voice/' + String(n).padStart(2, '0') + '.m4a' }));
+window.VOICE = Object.keys(LEN).filter(n => !SKIP.includes(+n) && !SILENT[n]).map(n => ({ t: T[n], src: 'voice/' + String(n).padStart(2, '0') + '.m4a' }));
 window.MUSIC_SWELL = [[T[42] - 0.4, END, 0.75]];
 window.CUE = T;
 })();
