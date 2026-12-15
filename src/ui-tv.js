@@ -1,5 +1,5 @@
 /* P!TCH the TV / Host screen. Shows the shared stage and the Host controls.
- * Reads straight from the engine (the Host device runs the game). Never shows hidden secrets. */
+ * Reads straight from the engine (the Host device runs the game). */
 (function (P) {
   const U = P.ui, E = P.engine, C = P.content;
   const esc = U.esc;
@@ -61,14 +61,7 @@
         '<div class="pf-grid">' + C.detailFields.map((f) => pr[f.id] != null
           ? '<div class="pf-fact open" data-key="pff-' + f.id + '"><span>' + esc(f.name) + '</span><b>' + esc(C.detailText(f.id, pr)) + '</b></div>'
           : '<div class="pf-fact" data-key="pff-' + f.id + '"><span>' + esc(f.name) + '</span><b>?</b><em>+' + U.money(E.DETAIL_BONUS) + '</em></div>').join('') + '</div>' +
-        secretChip(r, id) + (extra || '') + '</article>';
-    }
-    function secretChip(r, id) {
-      const st = r.secrets[id];
-      if (st === 'confirmed') return '<div class="secret unlocked"><span class="lbl">Secret unlocked +$25</span>' + esc((game.s.round.profiles[id] || {}).secret) + '</div>';
-      if (st === 'claimed') return '<div class="secret claimed"><span class="lbl">Secret claimed</span>Waiting for the Prospect to answer…</div>';
-      if (st === 'denied') return '<div class="secret denied"><span class="lbl">Disputed</span>The Host will settle it.</div>';
-      return '<div class="secret hidden-s"><span class="lbl">🔒 Secret · $25</span>Still hidden. It grows out of the fun fact and ties to the product.</div>';
+        (extra || '') + '</article>';
     }
     function leaderboard(v, limit) {
       const list = v.standings.slice(0, limit || 8);
@@ -113,7 +106,6 @@
         '<div class="set-grid">' + num('brief', 'Role briefing') + num('lab', 'Creation Lab') + num('pitch', 'The Pitch') + num('close', 'Objections + Close') + num('screw', 'SCREW! response') + '</div>' +
         '<div class="set-row"><span>Rounds</span><div class="seg">' + [0, 3, 5, 8].map((n) => '<button data-act="setRounds" data-n="' + n + '" class="' + (st.rounds === n ? 'on' : '') + '">' + (n ? n : 'Everyone pitches once') + '</button>').join('') + '</div></div>' +
         '<label class="set-row toggle"><span>Move on automatically when time runs out or everyone is done</span><input type="checkbox" id="set-auto" data-set="autoAdvance"' + (st.autoAdvance ? ' checked' : '') + '></label>' +
-        '<label class="set-row toggle"><span>Secret Sleuth: during the pitch, Investors earn ' + U.money(E.SLEUTH_BONUS) + ' for each secret they guess right</span><input type="checkbox" id="set-sleuth" data-set="sleuth"' + (st.sleuth ? ' checked' : '') + '></label>' +
         '<label class="set-row toggle"><span>Set aside a scorecard that is way out of line (more than ' + U.money(E.OUTLIER_GAP) + ' from the middle, with 4+ Investors)</span><input type="checkbox" id="set-trim" data-set="trimOutliers"' + (st.trimOutliers ? ' checked' : '') + '></label>' +
         '<label class="set-row toggle"><span>Start the next round automatically ' + E.AUTO_NEXT_SEC + ' seconds after the Money Reveal</span><input type="checkbox" id="set-autonext" data-set="autoNext"' + (st.autoNext !== false ? ' checked' : '') + '></label>' +
         '<label class="set-row toggle"><span>Role briefing at the start of each round (turn off for veteran players)</span><input type="checkbox" id="set-brief" data-set="briefing"' + (st.briefing ? ' checked' : '') + '></label>' +
@@ -165,19 +157,9 @@
         '<p>' + (r.labDone[r.peddler] ? '<span class="ok">Ready ✓</span>' : 'Choosing an Item and a Function, then sketching it.') + '</p></div></div>' +
         '<div class="lab-pros"><h3>The Prospect is drawing their character</h3><div class="lab-grid">' + r.prospects.map((id) =>
           '<div class="lab-p" data-key="lp-' + esc(id) + '">' + U.avatar(player(id), 'lg') + '<span>' + esc(player(id).name) + '</span>' + (r.labDone[id] ? '<span class="ok">Ready ✓</span>' : '<span class="muted">Drawing…</span>') + '</div>').join('') + '</div></div>' +
-        '<p class="center muted">Scorers: watch for facts and the secret. Screwers: get your SCREW! cards ready.</p></section>';
+        '<p class="center muted">Scorers: watch for facts. Screwers: get your SCREW! cards ready.</p></section>';
     }
 
-    function disputes(v) {
-      const r = v.round;
-      if (!r || !r.disputes.length) return '';
-      return '<div class="disputes">' + r.disputes.map((d) => {
-        const prof = game.s.round.profiles[d.pid];
-        return '<div class="dispute" data-key="dp-' + esc(d.pid) + '"><div><span class="lbl">Host ruling needed</span><p>The Peddler thinks <b>' + esc(prof.name) + '</b>’s secret is: “' + esc(d.guess || '(said out loud)') + '”. The Prospect said no.</p>' +
-          (ui.peek[d.pid] ? '<p class="peek">Actual secret: ' + esc(prof.secret) + '</p>' : '<button class="btn ghost sm" data-act="peek" data-pid="' + esc(d.pid) + '">Show the real secret (everyone will see it)</button>') + '</div>' +
-          '<div class="dispute-btns"><button class="btn mint" data-act="secret" data-pid="' + esc(d.pid) + '" data-status="confirmed">Award the secret</button><button class="btn ghost" data-act="secret" data-pid="' + esc(d.pid) + '" data-status="hidden">Not a match</button></div></div>';
-      }).join('') + '</div>';
-    }
 
     /** SCREW! status for a Prospect, shown under their portfolio. */
     function screwTag(v, id) {
@@ -214,8 +196,8 @@
         '<div class="duo-left">' + r.prospects.map((id) => portfolio(v, id, screwTag(v, id) + challengeTags(v, id))).join('') + '</div>' +
         '<div class="duo-right">' + inventionShow(v) + investorScrewTags(v) +
         '<p class="duo-call"><b>' + esc(player(r.peddler).name) + ':</b> get to know ' + esc(r.prospects.map((id) => r.profiles[id].name).join(', ')) + ', then sell it to them. ' +
-        '<b>Scorers:</b> tap each fact the moment the Peddler learns it (+' + U.money(E.DETAIL_BONUS) + ').' + (v.settings.sleuth ? ' Guess the secret!' : '') + ' <b>Screwers:</b> vote SCREW!s and secret challenges onto the table.</p>' +
-        disputes(v) + '</div></section>';
+        '<b>Scorers:</b> tap each fact the moment the Peddler learns it (+' + U.money(E.DETAIL_BONUS) + ').' + ' <b>Screwers:</b> vote SCREW!s and secret challenges onto the table.</p>' +
+        '</div></section>';
     }
 
     function close(v) {
@@ -225,12 +207,11 @@
       return '<section class="close duo">' +
         '<div class="duo-left">' + r.prospects.map((id) => portfolio(v, id, tags(id))).join('') + '</div>' +
         '<div class="duo-right">' + inventionShow(v, true) +
-        '<p class="duo-call">Prospect: raise one final objection. ' + esc(player(r.peddler).name) + ': answer it and <b>ask for the sale</b>.</p>' + disputes(v) + '</div></section>';
+        '<p class="duo-call">Prospect: raise one final objection. ' + esc(player(r.peddler).name) + ': answer it and <b>ask for the sale</b>.</p>' + '</div></section>';
     }
 
     function scoring(v) {
       const r = v.round;
-      const confirmed = r.prospects.filter((id) => r.secrets[id] === 'confirmed').length;
       const live = (id) => (v.players.find((x) => x.id === id) || {}).connected;
       let scorers = crewIds(r, 'score').filter(live);
       if (!scorers.length) scorers = r.phils;
@@ -239,8 +220,7 @@
         '</div>' +
         '<div class="phil-grid">' + scorers.map((id) => '<div class="phil' + (r.scorecardsIn.indexOf(id) >= 0 ? ' in' : '') + '" data-key="ph-' + esc(id) + '">' + U.avatar(player(id), 'lg') + '<span>' + esc(player(id).name) + '</span>' +
           (r.scorecardsIn.indexOf(id) >= 0 ? '<span class="ok">Scored ✓</span>' : '<span class="muted">Scoring…</span>') + '</div>').join('') + '</div>' +
-        '<p class="center">' + (confirmed ? 'Secret discovered (+$25)' : 'The secret stayed hidden') + ' · Hidden facts found: <b>' + r.prospects.reduce((n, id) => n + (r.profiles[id].learned || 0), 0) + ' of ' + C.detailFields.length + '</b></p>' +
-        disputes(v) +
+        '<p class="center">Hidden facts found: <b>' + r.prospects.reduce((n, id) => n + (r.profiles[id].learned || 0), 0) + ' of ' + C.detailFields.length + '</b></p>' +
         '<div class="actions"><button class="btn gold big" data-act="reveal">Reveal the money' + (inN < scorers.length ? ' now (' + inN + '/' + scorers.length + ' in)' : '') + '</button></div></section>';
     }
 
@@ -251,28 +231,18 @@
       return '<section class="reveal"><div class="rv-main"><div class="eyebrow">' + esc(player(r.peddler).name) + '’s pitch</div><h2 class="prod">' + esc(r.invention.name) + '</h2>' +
         '<div class="bars">' + bars + '</div>' +
         '<div class="math"><div><span>Average scorecard</span><b>' + U.money2(res.base) + '</b><em>' + res.scorecards + ' scorecard' + (res.scorecards === 1 ? '' : 's') + '</em></div>' +
-        '<div class="plus">+</div><div><span>Secrets found</span><b>' + U.money2(res.bonus) + '</b><em>' + res.secrets + ' × $25</em></div>' +
         '<div class="plus">+</div><div><span>Details learned</span><b>' + U.money2(res.detailBonus || 0) + '</b><em>' + (res.details || 0) + ' × ' + U.money(E.DETAIL_BONUS) + '</em></div>' +
         (res.hints ? '<div class="plus">−</div><div><span>Hints used</span><b>' + U.money2(res.hintCost) + '</b><em>' + res.hints + ' × ' + U.money(E.HINT_COST) + '</em></div>' : '') + '<div class="plus">=</div>' +
         '<div class="price-tag big-tag"><span>Peddler earns</span><b>' + U.money2(res.total) + '</b></div></div>' +
         (res.setAside && res.setAside.length ? '<p class="set-aside">' + res.setAside.map((x) => 'One ' + U.money(x.total) + ' scorecard was set aside for being way ' + (x.side === 'low' ? 'below' : 'above') + ' the rest of the room.').join(' ') + '</p>' : '') + '</div>' +
         '<div class="rv-side"><h3>The Prospect</h3>' + r.prospects.map((id) => '<div class="rv-pro" data-key="rv-' + esc(id) + '">' + portrait(gr, id, 'sm') + '<div><span><b>' + esc(r.profiles[id].name) + '</b><span class="muted"> · ' + esc(player(id).name) + '</span></span>' +
-          '<p class="rv-secret">' + (r.secrets[id] === 'confirmed' ? '<span class="ok">Found:</span> ' : '<span class="muted">Hidden:</span> ') + esc(gr.profiles[id].secret) + '</p>' +
           '<span class="stamp ' + (r.verdicts[id] === 'buy' ? 'buy' : 'pass') + '">' + (r.verdicts[id] === 'buy' ? 'Would buy' : r.verdicts[id] === 'pass' ? 'Pass' : 'Undecided') + '</span>' +
           '<span class="award">Role-play award ' + U.money2(res.prospectAwards[id]) + '</span>' +
           (res.challenges && res.challenges[id] && res.challenges[id].of ? '<span class="award">Challenges ' + res.challenges[id].done + ' of ' + res.challenges[id].of + ' · +' + U.money2(res.challenges[id].amount) + '</span>' : '') +
-          (res.sleuth && res.sleuth.byTarget[id] && res.sleuth.byTarget[id].of ? '<span class="sleuth-tally">Sleuths: ' + res.sleuth.byTarget[id].right + ' of ' + res.sleuth.byTarget[id].of + ' guessed it</span>' : '') + '</div></div>').join('') +
-        sleuthBoard(res) +
+          '</div></div>').join('') +
         '<h3>Session money</h3>' + leaderboard(v, 8) + '</div></section>';
     }
 
-    function sleuthBoard(res) {
-      const sl = res.sleuth;
-      if (!sl || !sl.targets.length) return '';
-      const winners = Object.keys(sl.byPhil).filter((id) => sl.byPhil[id].amount > 0).sort((a, b) => sl.byPhil[b].amount - sl.byPhil[a].amount);
-      return '<h3>Secret Sleuths</h3>' + (winners.length ? '<div class="sleuth-board">' + winners.map((id) => '<span class="chip" data-key="sb-' + esc(id) + '">' + U.avatar(player(id)) + '<span class="chip-name">' + esc(player(id).name) + '</span><b class="sleuth-amt">+' + U.money(sl.byPhil[id].amount) + '</b></span>').join('') + '</div>'
-        : '<p class="muted">No Investor guessed a secret right this time.</p>');
-    }
 
     function nomineeImg(c) {
       const src = c.image ? game.assets[c.image.id] : null;
@@ -341,16 +311,6 @@
         (ui.confirm === 'kick-' + p.id ? '<div class="confirm"><span>Remove ' + esc(p.name) + ' from the room?</span><button class="btn red" data-act="kick" data-pid="' + esc(p.id) + '">Remove</button><button class="btn ghost" data-act="cancelConfirm">Keep</button></div>'
           : '<button class="btn ghost red-text" data-act="askKick" data-pid="' + esc(p.id) + '">Remove from room</button>') + '</div></div>';
     }
-    function rulingsOverlay(v) {
-      if (!ui.rulings || !v.round) return '';
-      const r = v.round, gr = game.s.round;
-      return '<div class="overlay" data-act="rulings"><div class="sheet" data-stop="1"><div class="sheet-head"><h3>Host rulings: secrets</h3><button class="btn ghost sm" data-act="rulings">Close</button></div>' +
-        '<p class="muted">Settle close calls. A random guess or a secret the Prospect blurted out does not count.</p>' +
-        r.prospects.map((id) => '<div class="ruling" data-key="ru-' + esc(id) + '"><div><b>' + esc(r.profiles[id].name) + '</b> <span class="tag">' + esc(r.secrets[id]) + '</span>' +
-          (ui.peek[id] ? '<p class="peek">' + esc(gr.profiles[id].secret) + '</p>' : ' <button class="btn ghost sm" data-act="peek" data-pid="' + esc(id) + '">Show secret</button>') + '</div>' +
-          (v.phase === 'reveal' || v.phase === 'final' ? '' : '<div class="dispute-btns"><button class="btn mint sm" data-act="secret" data-pid="' + esc(id) + '" data-status="confirmed">Discovered</button><button class="btn ghost sm" data-act="secret" data-pid="' + esc(id) + '" data-status="hidden">Hidden</button></div>') + '</div>').join('') +
-        '</div></div>';
-    }
     function hofOverlay() {
       if (!ui.hof) return '';
       const list = U.store.get('pitch.hof', []);
@@ -374,7 +334,6 @@
       return '<div class="dock">' +
         (timed ? (v.hostPaused ? '<button class="btn gold" data-act="resume">Resume</button>' : '<button class="btn ghost" data-act="pause">Pause</button>') +
           '<button class="btn ghost" data-act="addTime">+30s</button><button class="btn ghost" data-act="next">' + nextLabel + ' ›</button>' : '') +
-        (v.round && ['pitch', 'close', 'scoring'].indexOf(v.phase) >= 0 ? '<button class="btn ghost" data-act="rulings">Rulings</button>' : '') +
         (v.phase === 'scoring' ? '<button class="btn gold" data-act="reveal">Reveal the money</button>' : '') +
         (v.phase === 'awards' ? '<button class="btn gold" data-act="finishAwards">Reveal the winners (' + v.awards.voted.length + ' voted)</button>' : '') +
         (v.phase === 'reveal' ? (v.roundsDone ? '<button class="btn ghost" data-act="nextRound">One more round</button><button class="btn gold" data-act="end">Final results</button>'
@@ -405,7 +364,7 @@
         '<div class="tv-right">' + (v.hostPaused ? '<span class="tag red">Paused</span>' : '') + (v.expired && !v.settings.autoAdvance ? '<span class="tag red">Time!</span>' : '') + timer + '</div></header>' +
         '<main class="tv-stage" data-key="stage-' + ph + '">' + body + '</main>' +
         '<footer class="tv-bottom">' + strip(v) + dock(v) + '</footer>' +
-        settingsPanel(v, false) + screwOverlay(v) + daddyOverlay(v) + manageOverlay(v) + rulingsOverlay(v) + hofOverlay() + menuOverlay(v) + '</div>';
+        settingsPanel(v, false) + screwOverlay(v) + daddyOverlay(v) + manageOverlay(v) + hofOverlay() + menuOverlay(v) + '</div>';
       U.morph(root, html);
       effects(v);
     }
@@ -448,7 +407,6 @@
       if (simple.indexOf(a) >= 0) { host(a); if (a === 'end' || a === 'newGame') ui.menu = false; }
       else if (a === 'tutorial') { P.tutorial.open(); return; }
       else if (a === 'addTime') host('addTime', { sec: 30 });
-      else if (a === 'secret') host('secret', { pid: d.pid, status: d.status });
       else if (a === 'setRole') { host('setRole', { pid: d.pid, role: d.role }); ui.manage = null; }
       else if (a === 'kick') { host('kick', { pid: d.pid }); ui.manage = null; ui.confirm = null; }
       else if (a === 'askKick') ui.confirm = 'kick-' + d.pid;
@@ -458,7 +416,6 @@
       else if (a === 'manage') { ui.manage = d.pid; ui.confirm = null; }
       else if (a === 'closeManage') { ui.manage = null; ui.confirm = null; }
       else if (a === 'settings') { ui.settings = !ui.settings; ui.menu = false; }
-      else if (a === 'rulings') ui.rulings = !ui.rulings;
       else if (a === 'menu') { ui.menu = !ui.menu; ui.confirm = null; }
       else if (a === 'hof') { ui.hof = !ui.hof; ui.menu = false; }
       else if (a === 'peek') ui.peek[d.pid] = true;
@@ -476,7 +433,6 @@
       if (k === 'sound') { U.muted = !el.checked; U.store.set('pitch.muted', U.muted); U.music.refresh(); }
       else if (k === 'musicVol') { U.music.setVolume(Number(el.value)); if (!U.music.isOn() && Number(el.value) > 0) U.music.setOn(true); }
       else if (k === 'autoAdvance') host('settings', { autoAdvance: el.checked });
-      else if (k === 'sleuth') host('settings', { sleuth: el.checked });
       else if (k === 'trimOutliers') host('settings', { trimOutliers: el.checked });
       else if (k === 'briefing') host('settings', { briefing: el.checked });
       else if (k === 'awards') host('settings', { awards: el.checked });

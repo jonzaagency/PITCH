@@ -73,7 +73,8 @@
     'Chicken farmer', 'Substitute teacher', 'Bounty hunter (retired)', 'Ferry captain', 'Florist'
   ];
   // PROSPECT STORIES. Every Item has its own 3 stories, so each Prospect's fun fact (everyone sees it),
-  // opening line, secret (only they see it) and hints are about the Peddler's actual product.
+  // opening line and hint question are about the Peddler's actual product. (Each story's old secret/act/try
+  // lines are no longer shown: the secret was retired.)
   // Each story: { fact, open: the Prospect's opening line, ask: the Peddler's paid hint question,
   //               secret, act: [two ways to act it out], try: one line to try }.
   // To add a story or an Item: add it here (and put a new Item in C.items and one theme below).
@@ -763,8 +764,7 @@
   C.nepo = {
     notToday: { id: 'notToday', name: 'NOT TODAY!', price: 75, when: 'During a SCREW!', effect: 'Cancel one SCREW! challenge played against you.' },
     knowPeople: { id: 'knowPeople', name: 'I KNOW PEOPLE', price: 100, when: 'Creation Lab', effect: 'Before the pitch, replace the Prospect with another player.' },
-    daddy: { id: 'daddy', name: 'DADDY MADE A CALL', price: 125, when: 'The pitch or the Close', effect: 'Require the Prospect to complete a brief, funny challenge.' },
-    insider: { id: 'insider', name: 'INSIDE TRADING', price: 100, when: 'The pitch', effect: 'Secretly peek at one Investor’s Secret Sleuth guess.' }
+    daddy: { id: 'daddy', name: 'DADDY MADE A CALL', price: 125, when: 'The pitch or the Close', effect: 'Require the Prospect to complete a brief, funny challenge.' }
   };
 
   // The six Investor scoring categories, $0-$50 each (rulebook section 9).

@@ -53,35 +53,28 @@ section('Peddler hand');
 section('Product-tied stories');
 {
   const g = game(7, 'lab'), s = g.s, r = s.round;
-  ok(r.prospects.every((id) => !r.profiles[id].secret), 'no story before the Peddler picks an Item');
+  ok(r.prospects.every((id) => !r.profiles[id].background), 'no story before the Peddler picks an Item');
   g.act(r.peddler, { type: 'invention', item: 0 });
-  const mine = (item, pr) => C.storiesFor(item).some((t) => t.secret === pr.secret && t.fact === pr.background);
-  const first = r.prospects.map((id) => r.profiles[id].secret);
+  const mine = (item, pr) => C.storiesFor(item).some((t) => t.fact === pr.background && t.open === pr.opener);
+  const first = r.prospects.map((id) => r.profiles[id].background);
   ok(first.every(Boolean) && new Set(first).size === first.length, 'picking an Item gives every Prospect a different story');
   ok(r.prospects.every((id) => mine(r.hand.items[0], r.profiles[id])), 'every story belongs to that exact Item');
   g.act(r.peddler, { type: 'invention', item: 1 });
   ok(r.prospects.every((id) => mine(r.hand.items[1], r.profiles[id])), 'switching the Item re-deals that Item’s stories');
   ok(C.items.every((i) => C.storiesFor(i).length === 3), 'every Item has 3 stories of its own');
   ok(C.items.every((i) => C.themes.filter((t) => t.items.indexOf(i) >= 0).length === 1), 'every Item belongs to exactly one category');
-  const secrets = C.items.reduce((all, i) => all.concat(C.storiesFor(i).map((t) => t.secret)), []);
-  ok(new Set(secrets).size === secrets.length, 'no two stories share a secret');
-  let bad = 0, sleuthBad = 0;
+  let bad = 0;
   for (let t = 0; t < 30; t++) {
     const g2 = game(7, 'lab'), r2 = g2.s.round;
     if (t % 2) g2.act(r2.peddler, { type: 'invention', item: 2 }); // half the time the Peddler never picks
     g2.host('next');
-    const item = r2.hand.items[r2.invention.item], theme = C.themeOf(item);
-    const similar = theme.items.filter((x) => x !== item).reduce((all, x) => all.concat(C.storiesFor(x).map((st) => st.secret)), []);
+    const item = r2.hand.items[r2.invention.item];
     r2.prospects.forEach((id) => {
       const pr = r2.profiles[id];
-      if (!mine(item, pr) || !pr.opener || !pr.ask || pr.secretHints.length !== 3) bad++;
-      const opts = r2.sleuth.options[id];
-      const same = opts.filter((o) => o !== pr.secret && similar.indexOf(o) >= 0).length;
-      if (!(opts.length === 4 && opts.indexOf(pr.secret) >= 0 && new Set(opts).size === 4 && same === 2)) sleuthBad++;
+      if (!mine(item, pr) || !pr.opener || !pr.ask) bad++;
     });
   }
   ok(bad === 0, 'every Prospect’s story comes from the final product');
-  ok(sleuthBad === 0, 'Secret Sleuth: real secret + 2 from similar products + 1 other');
 }
 
 section('One Prospect, everyone else invests');
@@ -120,40 +113,28 @@ section('Relationship status variety');
   ok(!C.marital.some((m) => /third/i.test(m)) && C.marital.indexOf('Engaged') >= 0 && C.marital.indexOf('Recently divorced') >= 0 && C.marital.indexOf('Second marriage') >= 0, 'married, engaged, recently divorced, second marriage…');
 }
 
-section('Secret Sleuth + INSIDE TRADING');
+section('No secret');
 {
   const g = new E.Game({ code: 'TEST' }), s = g.s;
   for (let i = 0; i < 6; i++) g.act('p' + i, { type: 'join', name: 'N' + i });
   s.players.p0.wallet.cash = 500;
   g.host('start');
-  ok(g.act('p0', { type: 'buy', card: 'insider' }).ok, 'buy INSIDE TRADING');
-  let guard = 0; while (s.proposal.peddler !== 'p0' && guard++ < 200) g.host('shuffle');
+  ok(!C.nepo.insider && !g.act('p0', { type: 'buy', card: 'insider' }).ok, 'INSIDE TRADING is gone from the shop');
+  g.host('settings', { sleuth: true });
+  ok(s.settings.sleuth === false, 'Secret Sleuth cannot be turned back on');
   g.host('begin'); while (s.phase !== 'lab') g.host('next');
-  const r = s.round, phil = r.phils[0], phil2 = r.phils[1], pro = r.prospects[0];
-  ok(!g.act(phil, { type: 'sleuthPick', target: pro, idx: 0 }).ok, 'no guessing during the Creation Lab');
+  const r = s.round, phil = r.phils[0], pro = r.prospects[0];
+  g.act(r.peddler, { type: 'invention', item: 0 });
   g.host('next');
-  ok(s.phase === 'pitch' && g.privateView(phil).sleuth.length === 1, 'Investors see the options during the pitch');
-  ok(!g.privateView('p0').sleuth && !g.privateView(pro).sleuth, 'Peddler and Prospect do not see the options');
-  ok(!g.act('p0', { type: 'nepo', card: 'insider', phil, target: pro }).ok && s.players.p0.wallet.inventory.insider === 1, 'peek fails before a guess, card kept');
-  const right = r.sleuth.answer[pro];
-  g.act(phil, { type: 'sleuthPick', target: pro, idx: (right + 1) % 4 });
-  ok(g.act(phil, { type: 'sleuthPick', target: pro, idx: right }).ok, 'a guess can be changed');
-  ok(g.act('p0', { type: 'nepo', card: 'insider', phil, target: pro }).ok && g.privateView('p0').insider.text === r.profiles[pro].secret, 'INSIDE TRADING shows the guess to the Peddler');
-  g.act(pro, { type: 'secretAnswer', yes: true });
-  ok(!g.act(phil2, { type: 'sleuthPick', target: pro, idx: 0 }).ok, 'no guessing a secret that is already out');
-  g.host('next');
-  ok(!g.act(phil, { type: 'sleuthPick', target: pro, idx: 0 }).ok, 'guesses lock when the pitch ends');
+  ok(s.phase === 'pitch' && !r.sleuth && !g.privateView(phil).sleuth, 'no Secret Sleuth during the pitch');
+  ok(!r.profiles[pro].secret && !g.privateView(pro).profile.secret && JSON.stringify(g.publicView()).indexOf('"secret"') < 0, 'the Prospect has no secret, on any screen');
+  ok(!g.act(pro, { type: 'secretAnswer', yes: true }).ok && !g.act(r.peddler, { type: 'secretClaim', target: pro }).ok && r.secrets[pro] !== 'confirmed', 'nobody can award a secret');
   while (s.phase !== 'scoring') g.host('next');
-  const before = s.players[phil].session.earned;
   r.phils.forEach((id) => g.act(id, { type: 'scorecard', cats: {}, prospects: {} }));
   if (s.phase === 'scoring') g.host('reveal');
-  ok(s.players[phil].session.earned - before === E.SLEUTH_BONUS, 'a correct guess pays $' + E.SLEUTH_BONUS);
-}
-
-section('Prospects award their own secret');
-{
-  const g = game(6, 'pitch'), r = g.s.round, pro = r.prospects[0];
-  ok(g.act(pro, { type: 'secretAnswer', yes: true }).ok && r.secrets[pro] === 'confirmed', 'a Prospect can award their secret during the pitch');
+  ok(r.results.bonus === 0 && !r.results.sleuth, 'no secret money at the reveal');
+  const sv = JSON.parse(JSON.stringify(s)); sv.settings.sleuth = true;
+  ok(new E.Game({ saved: { state: sv, assets: {} } }).s.settings.sleuth === false, 'an older saved game turns Secret Sleuth off');
 }
 
 section('Hidden Prospect details');
@@ -166,7 +147,6 @@ section('Hidden Prospect details');
   ok(!g.act(r.peddler, { type: 'learned', field: 'age' }).ok && !g.act(pro, { type: 'learned', field: 'age' }).ok, 'the Peddler and the Prospect cannot award details');
   const file = g.privateView(inv).prospectFiles;
   ok(file && file.length === 1 && file[0].details.length === C.detailFields.length && file[0].details.find((d) => d.id === 'age').text === String(pr.age), 'Investors see the Prospect’s hidden facts');
-  ok(JSON.stringify(file).indexOf(pr.secret) < 0, '…but not the secret');
   ok(!g.privateView(r.peddler).prospectFiles && !g.privateView(pro).prospectFiles, 'the Peddler and the Prospect do not get the file');
   ok(g.act(inv, { type: 'learned', target: pro, field: 'age' }).ok && pub().age === pr.age && pub().learned === 1, 'an Investor awards a detail and it shows on screen');
   g.act(r.phils[1], { type: 'learned', target: pro, field: 'age' });

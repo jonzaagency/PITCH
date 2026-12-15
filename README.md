@@ -37,7 +37,7 @@ This writes `docs/index.html` (the online game) and `dist/pitch-artifact.html` (
 node tests/engine.test.js
 ```
 
-Runs the game-rule checks (stories, Secret Sleuth, SCREW! votes, objections, the Peddler's move-on button) without a browser.
+Runs the game-rule checks (stories, no-secret rules, SCREW! votes, objections, the Peddler's move-on button) without a browser.
 
 ## Turn on the online game
 

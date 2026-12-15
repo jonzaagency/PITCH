@@ -13,7 +13,7 @@
     maxProspects: 1,  // one Prospect per round: everyone else is an Investor
     rounds: 0,        // 0 = keep going until everyone who wants to has pitched once
     autoAdvance: true, // move on automatically when a timer runs out or everyone is done
-    sleuth: true,     // Secret Sleuth: Investors pick hidden secrets for bonus money
+    sleuth: false,    // Secret Sleuth is retired along with the Prospect's secret (kept off for old saves)
     trimOutliers: true, // set aside a scorecard that is dramatically out of line (4+ scorecards)
     briefing: true,     // Role briefing at the start of each round (veterans can turn it off)
     awards: true,       // End-of-night awards vote before the final results
@@ -129,7 +129,7 @@
       if (opts.saved) {
         this.s = opts.saved.state;
         this.assets = opts.saved.assets || {};
-        if (this.s.settings.sleuth === undefined) this.s.settings.sleuth = true;
+        this.s.settings.sleuth = false; // the secret is gone, so Secret Sleuth stays off
         if (this.s.settings.trimOutliers === undefined) this.s.settings.trimOutliers = true;
         if (this.s.settings.briefing === undefined) this.s.settings.briefing = true;
         if (this.s.settings.awards === undefined) this.s.settings.awards = true;
@@ -397,7 +397,7 @@
     }
 
     // ---------- round lifecycle ----------
-    /** Gives every Prospect one of the Peddler's Item's own stories (fun fact, opening line, secret, hints),
+    /** Gives every Prospect one of the Peddler's Item's own stories (fun fact, opening line, hint question),
      *  all different. Runs whenever the Peddler picks an Item, so Prospects can read their story while they draw. */
     assignStories() {
       const s = this.s, r = s.round, item = r && r.invention.item != null ? r.hand.items[r.invention.item] : null;
@@ -407,7 +407,7 @@
       if (pool.length < r.prospects.length) pool = pool.concat(this.shuffle(C.themeOf(item).items.filter((x) => x !== item)).reduce((all, x) => all.concat(C.storiesFor(x)), []));
       r.prospects.forEach((id, k) => {
         const t = pool[k % pool.length];
-        Object.assign(r.profiles[id], { background: t.fact, opener: t.open, ask: t.ask, secret: t.secret, secretTopic: t.topic, secretKey: t.key, secretHints: t.hints });
+        Object.assign(r.profiles[id], { background: t.fact, opener: t.open, ask: t.ask, secretKey: t.key });
       });
       r.storyItem = item;
     }
@@ -430,7 +430,7 @@
         job: this.pick(C.occupations),
         motive: this.draw('motives', C.motivations, 1)[0],
         concern: this.draw('concerns', C.concerns, 1)[0],
-        // the fun fact and secret come from the Peddler's product (see assignStories)
+        // the fun fact comes from the Peddler's product (see assignStories)
         background: null,
         secret: null,
         secretTopic: null,
@@ -831,6 +831,7 @@
     secretPhase() { return ['pitch', 'close'].indexOf(this.s.phase) >= 0; }
 
     a_secretClaim(p, a) {
+      return { ok: false, error: 'The Prospect no longer has a secret.' };
       const s = this.s, r = s.round;
       if (!r || r.peddler !== p.id) return { ok: false, error: 'Only the Peddler can claim a secret.' };
       if (!this.secretPhase()) return { ok: false, error: 'Claim secrets during the pitch.' };
@@ -873,6 +874,7 @@
     }
 
     a_secretAnswer(p, a) {
+      return { ok: false, error: 'The Prospect no longer has a secret.' };
       const s = this.s, r = s.round;
       if (!r || r.prospects.indexOf(p.id) < 0) return { ok: false, error: 'Only Prospects answer this.' };
       if (!this.secretPhase() && s.phase !== 'scoring') return { ok: false, error: 'Too late to change this.' };
@@ -1156,6 +1158,7 @@
     }
 
     a_sleuthPick(p, a) {
+      return { ok: false, error: 'The Prospect no longer has a secret.' };
       const s = this.s, r = s.round;
       if (!r || !this.onCrew(p.id, 'score')) return { ok: false, error: 'Only the Scorers play Secret Sleuth.' };
       if (!r.sleuth || s.phase !== 'pitch') return { ok: false, error: 'Secret Sleuth guesses close when the pitch ends.' };
@@ -1333,7 +1336,7 @@
       if (a.maxProspects != null) st.maxProspects = E.MAX_PROSPECTS;
       if (a.rounds != null) st.rounds = clampInt(a.rounds, 0, 50);
       if (a.autoAdvance != null) st.autoAdvance = !!a.autoAdvance;
-      if (a.sleuth != null) st.sleuth = !!a.sleuth;
+      st.sleuth = false;
       if (a.trimOutliers != null) st.trimOutliers = !!a.trimOutliers;
       if (a.briefing != null) st.briefing = !!a.briefing;
       if (a.awards != null) st.awards = !!a.awards;
@@ -1399,6 +1402,7 @@
     }
     h_screwEnd() { this.endScrew(null); return { ok: true }; }
     h_secret(a) {
+      return { ok: false, error: 'The Prospect no longer has a secret.' };
       const r = this.s.round;
       if (!r || r.prospects.indexOf(a.pid) < 0 || this.s.phase === 'reveal') return { ok: false, error: 'Secrets are settled before the reveal.' };
       r.secrets[a.pid] = a.status === 'confirmed' ? 'confirmed' : 'hidden';
@@ -1453,14 +1457,13 @@
           profiles[id] = { name: pr.name.split(' ')[0], full: pr.name, background: pr.background, learned: Object.keys(known).length, hinted };
           if (hinted) profiles[id].ask = pr.ask; // the Peddler paid for this one
           C.detailFields.forEach((f) => { if (known[f.id] || s.phase === 'reveal') profiles[id][f.id] = pr[f.id]; });
-          if (r.secrets[id] === 'confirmed' || s.phase === 'reveal') profiles[id].secret = pr.secret;
         });
         const inv = r.invention;
         round = {
           n: r.n, peddler: r.peddler, prospects: r.prospects, phils: r.phils, sitOut: r.sitOut,
           crew: r.phils.reduce((o, id) => { o[id] = this.crewOf(id); return o; }, {}),
           profiles, portraits: r.portraits, labDone: r.labDone, briefed: r.briefed || {}, secrets: r.secrets,
-          disputes: Object.keys(r.secrets).filter((id) => r.secrets[id] === 'denied').map((id) => ({ pid: id, guess: r.claims[id] || '' })),
+          disputes: [],
           invention: showInvention ? {
             name: inv.name, slogan: inv.slogan, sketch: inv.sketch,
             item: r.hand.items[inv.item], func: r.hand.functions[inv.func]
