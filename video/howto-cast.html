@@ -511,8 +511,9 @@ const WHO = { narr: [1,2,3,4,6,8,10,12,14,16,17,20,26,29,31,43,44,33,36,45,38,40
 const SPK = {}; Object.keys(WHO).forEach(k => WHO[k].forEach(n => SPK[n] = k));
 const NEW_STAGE = [3, 6, 14, 17, 26, 33, 36, 41], EXTRA = { 16: 0.6, 30: 1.0, 21: 0.2, 43: 0.3, 45: 0.6 };
 const SKIP = [22, 24, 25, 39]; // the Prospect's secret was retired; $270 is no longer a possible total
-// caption-only beats (no recorded voice): Investor betting, live reactions, the SOLD! payout
-const SILENT = { 43: 4.2, 44: 4.4, 45: 4.2 }; Object.assign(LEN, SILENT);
+// 43–45 (narrator, recorded later): Investor betting, live reactions, the SOLD! payout
+const SILENT = {}; // a caption-only beat goes here as { line: seconds } until its voice is recorded
+Object.assign(LEN, Object.assign({}, SILENT, LEN));
 const ORDER = [...Array(32).keys()].map(i => i + 1).concat([43, 44, 33, 34, 35, 36, 45, 37, 38, 39, 40, 41]);
 const T = {}; let cur = 1.6;
 for (const n of ORDER) { if (SKIP.includes(n)) { T[n] = +cur.toFixed(2); continue; } if (NEW_STAGE.includes(n)) cur += 0.9; cur += EXTRA[n] || 0; T[n] = +cur.toFixed(2); cur += LEN[n] + 0.4; }
@@ -541,7 +542,7 @@ const SAY = {
   33: 'Then come <b>Objections</b> and <b>the Close</b>.',
   36: '<b>Money Reveal:</b> <b class="m">Scorers</b> rate 3 categories, up to $50 each.',
   43: '<b class="m">Investors</b> bet: will the Prospect buy? <b>SOLD</b> or <b>NO SALE</b>.',
-  44: 'Tap 🔥 😂 💸 🙄 and it flies across the big screen.',
+  44: 'Tap a reaction 🔥 😂 💸 🙄 and it flies across the big screen.',
   45: '<b>SOLD!</b> Investors who called it split the pot.',
   38: 'The Peddler banks the scores and every fact.',
   40: 'Then a new Peddler steps up. <b>Most money at the end wins.</b>',
