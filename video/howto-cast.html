@@ -230,29 +230,27 @@ section.on { display:block; }
   </div>
   <div class="abs scr sheet pop" data-in="L16" data-out="L17-0.6">
     <div class="shname"><i class="ph"></i>Heather Puddlesworth</div>
-    <div class="row pop" data-in="L16+3.4"><b>Fun fact</b> Collects snow globes</div>
-    <div class="row pop" data-in="L16+4.6"><b>Hidden facts</b> <span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span></div>
-    <div class="row sec pop" data-in="L16+6.6"><b>Secret</b> 🔒 one big secret</div>
+    <div class="row pop" data-in="L16+2"><b>Fun fact</b> Collects snow globes</div>
+    <div class="row pop" data-in="L16+3.4"><b>Hidden facts</b> <span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span><span class="q">?</span></div>
   </div>
   <div class="abs scr pitch pop" data-in="L17-0.6" data-out="L33-0.6">
     <div class="pf"><div class="k">Prospect portfolio</div>
       <div class="top"><i class="ph"></i><div class="nm">Heather<br>Puddlesworth</div></div>
       <div class="facts">
         <div class="fact">?<small>+$5</small></div>
-        <div class="fact">?<small>+$5</small></div>
+        <div class="fact">?<small>+$5</small><div class="open" data-in="L23+3.4"><small>Job</small>Lifeguard</div></div>
         <div class="fact">?<small>+$5</small><div class="open" data-in="L21"><small>Family</small>3 kids</div></div>
         <div class="fact">?<small>+$5</small></div>
         <div class="fact">?<small>+$5</small></div>
         <div class="fact">?<small>+$5</small></div>
       </div>
-      <div class="secret">Secret: 🔒<div class="open" data-in="L25"><b>Napped on lifeguard duty</b> +$25</div></div>
     </div>
     <div class="prod"><div class="k">The product</div>
       <svg viewBox="0 0 400 220" width="240" height="132" style="margin-top:12px"><path d="M40 120 Q40 190 120 195 L290 195 Q360 190 360 120 Z M30 120 L370 120"/><path d="M110 100 Q120 80 110 60 Q100 40 115 20 M200 100 Q210 80 200 60 Q190 40 205 20 M290 100 Q300 80 290 60 Q280 40 295 20"/></svg>
       <div class="nm">The Jazz-uzzi 3000</div><div class="price pop" data-in="L27+1">$10,000</div></div>
   </div>
   <div class="abs money" data-in="L21" style="left:900px;top:150px">+$5</div>
-  <div class="abs money" data-in="L25" style="left:820px;top:330px">+$25</div>
+  <div class="abs money" data-in="L23+3.4" style="left:820px;top:150px">+$5</div>
   <div class="abs money" data-in="L32+1.2" style="left:1400px;top:470px">+$10</div>
   <div class="abs scr close pop" data-in="L33-0.6" data-out="L36-0.6">
     <div class="half pop" data-in="L33+0.8"><div class="k">Objections</div>The Prospect pushes back</div>
@@ -261,14 +259,14 @@ section.on { display:block; }
   <div class="abs scr reveal pop" data-in="L36-0.6" data-out="L41-0.6">
     <div class="k">Money reveal · The Jazz-uzzi 3000</div>
     <div class="bars">
-      <div class="bar"><span>Listening</span><i data-in="L36+2.5" style="--w:84%"></i><em>$42</em></div>
-      <div class="bar"><span>Product fit</span><i data-in="L36+2.9" style="--w:76%"></i><em>$38</em></div>
+      <div class="bar"><span>Listening</span><i data-in="L36+2.5" style="--w:92%"></i><em>$46</em></div>
+      <div class="bar"><span>Product fit</span><i data-in="L36+2.9" style="--w:80%"></i><em>$40</em></div>
       <div class="bar"><span>Charm</span><i data-in="L36+3.3" style="--w:96%"></i><em>$48</em></div>
-      <div class="bar"><span>Objections</span><i data-in="L36+3.7" style="--w:70%"></i><em>$35</em></div>
-      <div class="bar"><span>The close</span><i data-in="L36+4.1" style="--w:70%"></i><em>$35</em></div>
-      <div class="bar"><span>Creativity</span><i data-in="L36+4.5" style="--w:84%"></i><em>$42</em></div>
+      <div class="bar"><span>Objections</span><i data-in="L36+3.7" style="--w:76%"></i><em>$38</em></div>
+      <div class="bar"><span>The close</span><i data-in="L36+4.1" style="--w:84%"></i><em>$42</em></div>
+      <div class="bar"><span>Creativity</span><i data-in="L36+4.5" style="--w:92%"></i><em>$46</em></div>
     </div>
-    <div class="plusline pop" data-in="L38+0.6">Scores $240 + fact $5 + secret $25 = <b>$270</b></div>
+    <div class="plusline pop" data-in="L38+0.6">Scores $260 + 2 facts $10 = <b>$270</b></div>
     <div class="total pop" data-in="L39">$270</div>
     <div class="next pop" data-in="L40">Next Peddler up! Most money wins.</div>
   </div>
@@ -406,11 +404,12 @@ Object.keys(cast).forEach((id) => {
 /* Timeline: every cue hangs off the recorded lines. Line N starts when line N-1 ends plus a gap,
    so re-recording a line re-times the whole video. Cues: data-in / data-out = "L14", "L14+2.2", "L3-0.6". */
 const LEN = JSON.parse((x => { x.open('GET', 'voice/lengths.json', false); x.send(); return x.responseText; })(new XMLHttpRequest()));
-const WHO = { narr: [1,2,3,4,6,8,10,12,14,16,17,20,22,26,29,31,33,36,38,40,41], ped: [7,15,18,24,28,35,39], pro: [9,19,23,25,32,34], s1: [11,37], s2: [21], w1: [5,30], w2: [13,27] };
+const WHO = { narr: [1,2,3,4,6,8,10,12,14,16,17,20,26,29,31,33,36,38,40,41], ped: [7,15,18,28,35,39], pro: [9,19,23,32,34], s1: [11,37], s2: [21], w1: [5,30], w2: [13,27] };
 const SPK = {}; Object.keys(WHO).forEach(k => WHO[k].forEach(n => SPK[n] = k));
 const NEW_STAGE = [3, 6, 14, 17, 26, 33, 36, 41], EXTRA = { 16: 0.6, 30: 1.0, 21: 0.2 };
+const SKIP = [22, 24, 25]; // the Prospect's secret was retired from the game
 const T = {}; let cur = 1.6;
-for (let n = 1; n <= 41; n++) { if (NEW_STAGE.includes(n)) cur += 0.9; cur += EXTRA[n] || 0; T[n] = +cur.toFixed(2); cur += LEN[n] + 0.4; }
+for (let n = 1; n <= 41; n++) { if (SKIP.includes(n)) { T[n] = +cur.toFixed(2); continue; } if (NEW_STAGE.includes(n)) cur += 0.9; cur += EXTRA[n] || 0; T[n] = +cur.toFixed(2); cur += LEN[n] + 0.4; }
 T[42] = +(cur + 0.5).toFixed(2); const END = T[42] + 4.5;
 const at = (s) => { const m = /^L(\d+)([+-][\d.]+)?$/.exec(s); return +(T[+m[1]] + (+m[2] || 0)).toFixed(2); };
 const section = document.getElementById('s'); section.dataset.len = END;
@@ -427,23 +426,22 @@ const SAY = {
   10: 'Everyone else invests. <b class="m">Scorers</b> track facts and hand out money…',
   12: '…and the <b class="r">Screwers</b> make trouble.',
   14: '<b>Creation Lab:</b> pick an Item card and a Function card, then name and sketch it.',
-  16: 'The <b>Prospect</b> gets a fun fact, hidden facts, and <b>one big secret</b>.',
+  16: 'The <b>Prospect</b> gets a fun fact and <b>hidden facts</b>.',
   17: '<b>The Pitch:</b> 5 minutes to get to know the Prospect and sell.',
   20: 'Uncover a hidden fact and a <b class="m">Scorer</b> taps it in: <b class="m">+$5</b>.',
-  22: 'The secret ties to the product. <b>Drop hints, never say it.</b>',
   26: 'Watch out: <b class="r">Screwers</b> can vote a <b class="r">SCREW!</b> card onto the Peddler.',
   29: '<b>15 seconds</b> to roll with it. Then the <b class="r">Screwers</b> vote.',
   31: '<b class="r">Screwers</b> slip the Prospect secret challenges: <b class="m">+$10</b>.',
   33: 'Then come <b>Objections</b> and <b>the Close</b>.',
   36: '<b>Money Reveal:</b> <b class="m">Scorers</b> rate 6 categories, up to $50 each.',
-  38: 'The Peddler banks the scores, every fact, and the secret.',
+  38: 'The Peddler banks the scores and every fact.',
   40: 'Then a new Peddler steps up. <b>Most money at the end wins.</b>',
   41: 'Grab a TV and some friends: <b>playpitch.netlify.app</b>',
   5: 'J-A-Z-Z. I\'m in!', 7: 'That\'s me. I could sell sand at the beach.', 9: 'Heather Puddlesworth. Pleasure.',
   11: 'We keep the score. And the cash.', 13: 'Oh, we\'re gonna have fun.',
   15: 'A hot tub… that plays smooth jazz. The Jazz-uzzi 3000!', 18: 'So, Heather… any kids at home?',
   19: 'Three! Mornings are total chaos.', 21: 'Ding! Five bucks.', 23: 'I used to lifeguard. Mostly I just… rested my eyes near the water.',
-  24: 'Wait. You napped on the job!', 25: '…Fine. That\'s twenty-five dollars.', 27: 'SCREW! It costs ten thousand dollars. Justify the price.',
+  27: 'SCREW! It costs ten thousand dollars. Justify the price.',
   28: 'Ten grand? It pays for itself in saved mornings!', 30: 'Okay… that was good.', 32: 'Oh, I simply adore a hot tub, darling.',
   34: 'I object! My dog would hate this.', 35: 'It has a dog-calming mode. So… can I count you in today?', 37: 'Fair scores only. Mostly.',
   39: 'Two hundred seventy dollars!'
@@ -467,7 +465,7 @@ const s = (n, d = 0) => (T[n] + d).toFixed(2) + 's';
 Object.keys(SAY).map(Number).filter(n => SPK[n] !== 'narr').forEach(n => add('#' + SPK[n] + ' .talkhead', 'chat .22s ease-in-out ' + s(n, 0.05) + ' ' + Math.max(2, Math.round(LEN[n] / 0.22) - 2) + ' alternate'));
 add('#ped .arm-r', 'pedPoint 2.6s ease-in-out ' + s(7)); add('#ped .arm-r', 'pedArms 2.4s ease-in-out ' + s(15, 3)); add('#ped .arm-l', 'pedArmsL 2.4s ease-in-out ' + s(15, 3));
 add('#ped .arm-r', 'pedArms 2.4s ease-in-out ' + s(39)); add('#ped .arm-l', 'pedArmsL 2.4s ease-in-out ' + s(39));
-add('#ped .arm-r', 'pedPoint 2.6s ease-in-out ' + s(24)); add('#ped .body', 'shake .12s linear ' + s(27, 1.5) + ' 12 alternate');
+add('#s2 .glow', 'glow 1.2s ease-out ' + s(23, 3.2)); add('#s2 .tap', 'tap .9s ease-out ' + s(23, 3.3)); add('#ped .body', 'shake .12s linear ' + s(27, 1.5) + ' 12 alternate');
 add('#ped .sweat', 'sweat 1.8s ease-in ' + s(27, 1.2)); add('#ped .sweat', 'sweat 1.8s ease-in ' + s(28));
 add('#pro .arm-r', 'proUp 2.4s ease-in-out ' + s(19)); add('#pro .arm-l', 'proUpL 2.4s ease-in-out ' + s(19));
 add('#pro .arm-r', 'proUp 2.4s ease-in-out ' + s(34));
@@ -485,7 +483,7 @@ const css = document.createElement('style');
 css.textContent = Object.keys(A).map(k => '.on ' + k + ' { animation:' + A[k].join(', ') + '; }').join('\n');
 document.head.appendChild(css);
 
-window.VOICE = Object.keys(LEN).map(n => ({ t: T[n], src: 'voice/' + String(n).padStart(2, '0') + '.m4a' }));
+window.VOICE = Object.keys(LEN).filter(n => !SKIP.includes(+n)).map(n => ({ t: T[n], src: 'voice/' + String(n).padStart(2, '0') + '.m4a' }));
 window.MUSIC_SWELL = [[T[42] - 0.4, END, 0.75]];
 window.CUE = T;
 })();
