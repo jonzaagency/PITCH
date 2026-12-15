@@ -54,6 +54,43 @@ section.on { display:block; }
 .on .money { animation:money 1.4s ease-out forwards; animation-delay:var(--d); }
 @keyframes money { 0%{opacity:0;transform:translateY(20px) scale(.6)} 25%{opacity:1;transform:scale(1.2)} 80%{opacity:1} 100%{opacity:0;transform:translateY(-80px)} }
 
+/* role phones: what each player's phone shows (Who's who) */
+.rphone { z-index:5; width:330px; height:580px; border:8px solid var(--line); border-radius:42px; background:#1d1250; box-shadow:0 0 0 5px #3a2a7a, 12px 14px 0 5px var(--line); padding:28px 14px 14px; color:var(--cream); }
+.rphone:before { content:''; position:absolute; left:50%; top:10px; width:70px; height:9px; margin-left:-35px; border-radius:6px; background:#0c0620; }
+.rphone .lbl { display:block; text-align:center; white-space:nowrap; font-family:var(--display); font-size:24px; color:var(--card-ink); padding:5px 10px; margin:0 0 10px; border:4px solid var(--line); border-radius:14px; box-shadow:4px 4px 0 var(--line); }
+.rphone .hd { display:flex; justify-content:space-between; align-items:center; font-size:17px; font-weight:800; color:var(--muted); padding:0 4px 8px; border-bottom:3px solid #0c0620; margin-bottom:10px; }
+.rphone .hd b { color:var(--mint); font-size:17px; }
+.rphone h5 { font-family:var(--display); font-weight:400; font-size:25px; margin:2px 4px 6px; line-height:1.1; }
+.rphone .note { font-size:17px; font-weight:600; color:var(--muted); margin:0 4px 8px; line-height:1.25; }
+.rphone .rowz { display:flex; flex-direction:column; gap:6px; }
+.rphone .rw { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--panel2); border:3px solid var(--line); border-radius:11px; padding:7px 10px; font-size:19px; font-weight:700; }
+.rphone .rw small { display:block; font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); }
+.rphone .rw em { font-style:normal; font-family:var(--display); font-size:18px; color:var(--mint); flex:none; }
+.rphone .rw.got { background:var(--mint); color:var(--card-ink); } .rphone .rw.got small, .rphone .rw.got em { color:var(--card-ink); }
+.rphone .rw .award { position:absolute; inset:-3px; border-radius:11px; border:3px solid var(--line); background:var(--mint); color:var(--card-ink); display:flex; justify-content:space-between; align-items:center; padding:7px 10px; opacity:0; }
+.rphone .rw .award small, .rphone .rw .award em { color:var(--card-ink); }
+.on .rphone .rw .award { animation:flip .5s ease-out forwards; animation-delay:var(--d); }
+.rphone .fun { background:var(--cream); color:var(--card-ink); border:3px solid var(--line); border-radius:12px; padding:8px 10px; font-size:18px; font-weight:700; margin:0 0 8px; }
+.rphone .fun b { color:var(--red); }
+.rphone .reels { display:grid; grid-template-columns:1fr 1.2fr; gap:7px; margin:4px 0 8px; }
+.rphone .reel { position:relative; border:3px solid var(--line); border-radius:12px; overflow:hidden; }
+.rphone .reel div { height:50px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:15px; font-weight:800; color:var(--card-ink); opacity:.55; padding:0 4px; line-height:1.1; }
+.rphone .reel.it div { background:#e9c46a; } .rphone .reel.fn div { background:#bfc4f7; }
+.rphone .reel div.mid { opacity:1; font-size:18px; border-top:3px solid var(--line); border-bottom:3px solid var(--line); }
+.rphone .reel.it div.mid { background:var(--gold); } .rphone .reel.fn div.mid { background:#dfe2ff; }
+.rphone .combo { background:#0f0930; border:3px solid var(--line); border-radius:12px; padding:8px; text-align:center; font-size:19px; font-weight:700; margin-bottom:8px; }
+.rphone .combo b { color:var(--gold); } .rphone .combo i { font-style:normal; color:var(--sky); }
+.rphone .pbtn { display:block; text-align:center; font-weight:800; font-size:18px; color:var(--card-ink); border:3px solid var(--line); border-radius:12px; padding:8px; box-shadow:3px 3px 0 var(--line); margin-bottom:8px; }
+.rphone .pbtn.g { background:var(--gold); } .rphone .pbtn.v { background:var(--violet); } .rphone .pbtn.r { background:#ff8a7e; } .rphone .pbtn.m { background:var(--mint); }
+.rphone .field { background:#0f0930; border:3px solid var(--line); border-radius:10px; padding:8px 10px; font-size:19px; font-weight:700; color:var(--gold); }
+.rphone .cardv { background:var(--cream); color:var(--card-ink); border:3px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:8px; }
+.rphone .cardv .t { font-family:var(--display); font-size:21px; } .rphone .cardv .t.r { color:var(--red); }
+.rphone .cardv p { margin:2px 0 6px; font-size:17px; font-weight:600; }
+.rphone .cardv .vote { display:flex; justify-content:space-between; align-items:center; font-size:15px; font-weight:800; }
+.rphone .cardv .vote span { background:#ff8a7e; border:2px solid var(--line); border-radius:9px; padding:4px 10px; }
+.rphone .cardv .vote span.ch { background:var(--violet); }
+
+.bub, .cap { z-index:6; }
 /* SCREW! over the TV */
 .screwcard { left:640px; top:70px; width:640px; padding:24px 30px 26px 190px; background:var(--cream); color:var(--card-ink); border:6px solid var(--line); border-radius:24px; box-shadow:10px 10px 0 var(--line); }
 .screwcard .k { font-family:var(--display); font-size:46px; color:var(--red); }
@@ -221,6 +258,54 @@ section.on { display:block; }
     <div class="rc blue pop" data-in="L8"><div class="rk">Prospect</div><p>Real first name, new life story</p></div>
     <div class="rc green pop" data-in="L10+1.6"><div class="rk">Scorers</div><p>Track facts, hand out money</p></div>
     <div class="rc red pop" data-in="L12"><div class="rk">Screwers</div><p>Make trouble</p></div>
+  </div>
+  <!-- what each player's phone shows, as each role is introduced -->
+  <div class="abs rphone pop" data-in="L6+0.4" data-out="L8-0.3" style="left:550px;top:476px">
+    <span class="lbl" style="background:var(--gold)">Peddler's phone</span>
+    <div class="hd">Tommy <b>$0</b></div>
+    <h5>1. Build it</h5>
+    <div class="reels">
+      <div class="reel it"><div>Bowling ball</div><div class="mid">Hot tub</div><div>Garden gnome</div></div>
+      <div class="reel fn"><div>Talks to ghosts</div><div class="mid">Plays smooth jazz</div><div>Blocks spam calls</div></div>
+    </div>
+    <div class="combo"><b>Hot tub</b> that <i>plays smooth jazz</i></div>
+    <span class="pbtn v">🎲 Surprise me: spin both</span>
+    <h5>2. Name it</h5>
+    <div class="field">The Jazz-uzzi 3000</div>
+  </div>
+  <div class="abs rphone pop" data-in="L8+0.4" data-out="L10-0.3" style="left:1090px;top:490px">
+    <span class="lbl" style="background:var(--sky)">Prospect's phone</span>
+    <div class="hd">Heather <b>$0</b></div>
+    <h5>You're Heather Puddlesworth</h5>
+    <div class="fun"><b>Fun fact:</b> Collects snow globes</div>
+    <p class="note">Your hidden facts · tap one for a line to say</p>
+    <div class="rowz">
+      <div class="rw"><span><small>Age</small>41</span><em>?</em></div>
+      <div class="rw"><span><small>Family</small>3 kids</span><em>?</em></div>
+      <div class="rw"><span><small>Job</small>Lifeguard</span><em>?</em></div>
+      <div class="rw"><span><small>Worry</small>Too pricey</span><em>?</em></div>
+    </div>
+  </div>
+  <div class="abs rphone pop" data-in="L10+0.4" data-out="L12-0.3" style="left:70px;top:476px">
+    <span class="lbl" style="background:var(--mint)">Scorer's phone</span>
+    <div class="hd">Christi <b>$0</b></div>
+    <h5>Heather's file</h5>
+    <p class="note">The moment the Peddler finds one out, tap it: +$5 for them.</p>
+    <div class="rowz">
+      <div class="rw"><span><small>Age</small>41</span><em>+$5</em></div>
+      <div class="rw" style="position:relative"><span><small>Family</small>3 kids</span><em>+$5</em><div class="award" data-in="L11+0.6"><span><small>Family</small>3 kids</span><em>✓ Awarded</em></div></div>
+      <div class="rw"><span><small>Job</small>Lifeguard</span><em>+$5</em></div>
+      <div class="rw"><span><small>Worry</small>Too pricey</span><em>+$5</em></div>
+    </div>
+    <p class="note" style="margin-top:10px">Then score the pitch: 6 categories, $0–$50 each.</p>
+  </div>
+  <div class="abs rphone pop" data-in="L12+0.2" data-out="L14-0.6" style="left:1540px;top:476px">
+    <span class="lbl" style="background:#ff8a7e">Screwer's phone</span>
+    <div class="hd">Brad <b>$0</b></div>
+    <h5>Make trouble</h5>
+    <div class="cardv"><div class="t r">SCREW! the Peddler</div><p>Sticker Shock: “It costs $10,000. Justify the price.”</p><div class="vote">1 of 2 votes<span>Vote</span></div></div>
+    <div class="cardv"><div class="t">Challenge the Prospect</div><p>Answer in a fancy British accent.</p><div class="vote">0 of 2 votes<span class="ch">Vote</span></div></div>
+    <p class="note">A majority sends it. Then judge how they did.</p>
   </div>
   <div class="abs scr lab pop" data-in="L14-0.6" data-out="L16">
     <div class="card item pop" data-in="L14+2.2"><small>Item</small>Hot tub</div>
