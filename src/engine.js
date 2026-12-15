@@ -20,7 +20,8 @@
     autoNext: true      // start the next round by itself 30 seconds after the Money Reveal
   };
   E.SECRET_BONUS = 25;
-  E.AUTO_NEXT_SEC = 30; // Money Reveal countdown before the next round starts by itself
+  E.AUTO_NEXT_SEC = 30; // Money Reveal countdown before the next round's table comes up by itself
+  E.ROLES_SEC = 15;     // then the table (who plays what) shows this long, so the Host can move players, before the round starts
   E.SLEUTH_BONUS = 10; // Secret Sleuth: per hidden secret an Investor picks correctly
   E.SLEUTH_OPTIONS = 4; // the real secret plus 3 decoys
   E.HAND_SIZE = 6;             // Item and Function cards the Peddler chooses from
@@ -226,6 +227,7 @@
         m.remaining = 0; m.endsAt = null;
         this.log('time', "Time's up!");
         if (s.phase === 'reveal') this.autoNextRound();
+        else if (s.phase === 'roles') { if (!s.need && !this.validateProposal(s.proposal)) { const go = this.beginRound(); if (go.ok) this.log('info', 'Next round started automatically.'); } }
         else if (s.settings.autoAdvance) this.advance();
         this.changed();
         return true;
@@ -664,25 +666,26 @@
       return { ok: true };
     }
 
-    /** Money Reveal countdown ran out: deal the next round. If the roles need a volunteer
-     *  or the Host's help, stop on the roles screen instead. */
+    /** Money Reveal countdown ran out (or the Host tapped Next round): show the table for the next round.
+     *  Every round stops here so the Host can move players. With auto-start on, a short countdown then
+     *  deals the round; moving a player stops that countdown. If the roles need a volunteer, it just waits. */
     autoNextRound() {
-      this.emit('roundOver'); // let the TV save Hall of Fame votes before the round is replaced
       const res = this.nextRound();
       if (!res.ok) return res;
-      if (!this.s.need && this.s.proposal && !this.validateProposal(this.s.proposal)) {
-        const go = this.beginRound();
-        if (go.ok) this.log('info', 'Next round started automatically.');
-        return go;
-      }
+      const s = this.s;
+      if (s.settings.autoNext !== false && !s.need && s.proposal && !this.validateProposal(s.proposal)) s.timer.main = this.newTimer(E.ROLES_SEC);
       return res;
     }
+    /** The Host is arranging the table: stop the auto-start countdown so they have time. */
+    holdTable() { if (this.s.phase === 'roles' && this.s.timer.main) { this.s.timer.main = null; this.s.expired = false; } }
 
     nextRound() {
       const s = this.s;
       if (s.phase !== 'reveal' && s.phase !== 'lobby') return { ok: false, error: 'Finish this round first.' };
+      if (s.phase === 'reveal') this.emit('roundOver'); // let the TV save Hall of Fame votes before the round is replaced
       Object.values(s.players).forEach((p) => { p.volunteer = null; });
       s.phase = 'roles';
+      s.expired = false;
       s.timer.main = null;
       this.proposeRoles();
       return { ok: true };
@@ -1404,8 +1407,9 @@
       if (this.activePlayers().length < E.MIN_PLAYERS) return { ok: false, error: 'You need at least 3 players.' };
       return this.nextRound();
     }
-    h_shuffle() { if (this.s.phase === 'roles') this.proposeRoles(); return { ok: true }; }
-    h_setRole(a) { if (this.s.phase !== 'roles') return { ok: false, error: 'Roles are set between rounds.' }; return this.setRole(a.pid, a.role); }
+    h_shuffle() { if (this.s.phase === 'roles') { this.holdTable(); this.proposeRoles(); } return { ok: true }; }
+    h_setRole(a) { if (this.s.phase !== 'roles') return { ok: false, error: 'Roles are set between rounds.' }; this.holdTable(); return this.setRole(a.pid, a.role); }
+    h_holdTable() { this.holdTable(); return { ok: true }; }
     h_exclude(a) {
       const p = this.s.players[a.pid];
       if (!p || E.ROLES.indexOf(a.role) < 0) return { ok: false, error: 'Unknown player.' };

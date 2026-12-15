@@ -17,7 +17,7 @@
     let lastFeed = null, lastPhase = null, lastScrew = null, recvAt = Date.now(), view = null;
 
     function host(cmd, args) {
-      if (cmd === 'nextRound' || cmd === 'end') saveHof();
+      if (cmd === 'nextRound' || cmd === 'startNow' || cmd === 'end') saveHof();
       const res = game.host(cmd, args);
       if (res && !res.ok && res.error) U.toast(res.error, 'warn');
       return res;
@@ -107,7 +107,7 @@
         '<div class="set-row"><span>Rounds</span><div class="seg">' + [0, 3, 5, 8].map((n) => '<button data-act="setRounds" data-n="' + n + '" class="' + (st.rounds === n ? 'on' : '') + '">' + (n ? n : 'Everyone pitches once') + '</button>').join('') + '</div></div>' +
         '<label class="set-row toggle"><span>Move on automatically when time runs out or everyone is done</span><input type="checkbox" id="set-auto" data-set="autoAdvance"' + (st.autoAdvance ? ' checked' : '') + '></label>' +
         '<label class="set-row toggle"><span>Set aside a scorecard that is way out of line (more than ' + U.money(E.OUTLIER_GAP) + ' from the middle, with 4+ Investors)</span><input type="checkbox" id="set-trim" data-set="trimOutliers"' + (st.trimOutliers ? ' checked' : '') + '></label>' +
-        '<label class="set-row toggle"><span>Start the next round automatically ' + E.AUTO_NEXT_SEC + ' seconds after the Money Reveal</span><input type="checkbox" id="set-autonext" data-set="autoNext"' + (st.autoNext !== false ? ' checked' : '') + '></label>' +
+        '<label class="set-row toggle"><span>Keep the game moving: ' + E.AUTO_NEXT_SEC + ' seconds after the Money Reveal, show the next table of roles, then start the round ' + E.ROLES_SEC + ' seconds later (tap a player to stop and change roles)</span><input type="checkbox" id="set-autonext" data-set="autoNext"' + (st.autoNext !== false ? ' checked' : '') + '></label>' +
         '<label class="set-row toggle"><span>Role briefing at the start of each round (turn off for veteran players)</span><input type="checkbox" id="set-brief" data-set="briefing"' + (st.briefing ? ' checked' : '') + '></label>' +
         '<label class="set-row toggle"><span>End-of-night awards vote before the final results</span><input type="checkbox" id="set-awards" data-set="awards"' + (st.awards ? ' checked' : '') + '></label>' +
         '<label class="set-row"><span>Background music volume</span><input type="range" min="0" max="100" step="5" id="set-musicvol" data-set="musicVol" value="' + U.music.volume() + '"></label>' +
@@ -126,7 +126,8 @@
       const col = (title, ids, role) => '<div class="rcol rcol-' + role + '"><h3>' + title + '</h3>' + (ids && ids.length ? ids.map((id) =>
         '<button class="rplayer" data-key="rp-' + esc(id) + '" data-act="manage" data-pid="' + esc(id) + '">' + U.avatar(player(id), role === 'peddler' ? 'xl' : 'lg') + '<span>' + esc(player(id).name) + '</span></button>').join('') : '<p class="muted">Nobody</p>') + '</div>';
       return '<section class="roles">' + banner +
-        '<div class="round-title"><div class="eyebrow">Round ' + (v.roundNo + 1) + '</div><h2>Here is the table</h2><p class="muted">Tap a player to move them. Roles respect everyone’s opt-outs.</p></div>' +
+        '<div class="round-title"><div class="eyebrow">Round ' + (v.roundNo + 1) + '</div><h2>Here is the table</h2><p class="muted">Tap a player to move them. Roles respect everyone’s opt-outs.</p>' +
+          (v.timer.main ? '<p class="banner">The round starts by itself when the timer runs out. Tap a player or <b>Shuffle</b> to stop the timer and change roles.</p>' : '') + '</div>' +
         (pr ? '<div class="rcols">' + col('Peddler', [pr.peddler], 'peddler') + col('Prospect', pr.prospects, 'prospect') + col('Investors', pr.phils, 'phil') + (pr.sitOut.length ? col('Sitting out', pr.sitOut, 'sitout') : '') + '</div>' : '') +
         '<div class="actions">' + '<button class="btn ghost" data-act="shuffle">Shuffle roles</button>' +
         '<button class="btn gold big" data-act="begin"' + (v.proposalError ? ' disabled' : '') + '>Start the round</button></div>' +
@@ -352,8 +353,9 @@
         (v.phase === 'reveal' ? (v.roundsDone ? '<button class="btn ghost" data-act="nextRound">One more round</button><button class="btn gold" data-act="end">Final results</button>'
           : v.timer.main
             ? '<button class="btn ghost" data-act="end">End game now</button>' + (v.hostPaused ? '<button class="btn ghost" data-act="resume">Resume countdown</button>' : '<button class="btn ghost" data-act="pause">Hold</button>') +
-              '<button class="btn ghost" data-act="nextRound">Change roles first</button><button class="btn gold" data-act="startNow">Start next round now ›</button>'
-            : '<button class="btn ghost" data-act="end">End game now</button><button class="btn gold" data-act="nextRound">Next round</button>') : '') +
+              '<button class="btn gold" data-act="startNow">Next round: pick roles ›</button>'
+            : '<button class="btn ghost" data-act="end">End game now</button><button class="btn gold" data-act="nextRound">Next round: pick roles ›</button>') : '') +
+        (v.phase === 'roles' && v.timer.main ? '<button class="btn ghost" data-act="holdTable">Hold: I want to change roles</button>' : '') +
         '<button class="btn ghost icon" data-act="music" aria-label="' + (U.music.isOn() ? 'Turn music off' : 'Turn music on') + '">' + (U.music.isOn() && !U.muted ? '♪ Music on' : '♪ Music off') + '</button>' +
         '<button class="btn ghost icon" data-act="mute" aria-label="' + (U.muted ? 'Turn sound on' : 'Mute') + '">' + (U.muted ? 'Sound off' : 'Sound on') + '</button>' +
         '<button class="btn ghost" data-act="menu">Menu</button></div>';
@@ -445,7 +447,7 @@
       if (el.tagName === 'INPUT') return; // handled on change
       U.unlockAudio();
       const d = el.dataset, a = d.act;
-      const simple = ['start', 'shuffle', 'begin', 'next', 'pause', 'resume', 'reveal', 'nextRound', 'end', 'newGame', 'daddyDone', 'finishAwards', 'screwEnd', 'startNow'];
+      const simple = ['holdTable', 'start', 'shuffle', 'begin', 'next', 'pause', 'resume', 'reveal', 'nextRound', 'end', 'newGame', 'daddyDone', 'finishAwards', 'screwEnd', 'startNow'];
       if (simple.indexOf(a) >= 0) { host(a); if (a === 'end' || a === 'newGame') ui.menu = false; }
       else if (a === 'tutorial') { P.tutorial.open(); return; }
       else if (a === 'addTime') host('addTime', { sec: 30 });
@@ -455,7 +457,7 @@
       else if (a === 'askClose') ui.confirm = 'close';
       else if (a === 'cancelConfirm') ui.confirm = null;
       else if (a === 'closeRoom') { ui.confirm = null; U.music.stop(); opts.onExit && opts.onExit(); return; }
-      else if (a === 'manage') { ui.manage = d.pid; ui.confirm = null; }
+      else if (a === 'manage') { ui.manage = d.pid; ui.confirm = null; if (view && view.phase === 'roles' && view.timer.main) host('holdTable'); }
       else if (a === 'closeManage') { ui.manage = null; ui.confirm = null; }
       else if (a === 'settings') { ui.settings = !ui.settings; ui.menu = false; }
       else if (a === 'menu') { ui.menu = !ui.menu; ui.confirm = null; }

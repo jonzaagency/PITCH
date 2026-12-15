@@ -376,18 +376,49 @@ if (E.AUTO_NEXT_SEC) {
   g.host('pause'); clock += 60000; g.tick();
   ok(s.phase === 'reveal', 'Hold stops the countdown');
   g.host('resume'); clock += 15001; g.tick();
-  ok(s.round.n === n + 1 && s.round.peddler !== oldPeddler && ['brief', 'lab'].indexOf(s.phase) >= 0, 'the next round starts by itself with a new Peddler');
+  ok(s.phase === 'roles' && s.proposal && s.proposal.peddler !== oldPeddler, 'then the table for the next round comes up, with a new Peddler');
+  ok(s.timer.main && g.remaining(s.timer.main) === E.ROLES_SEC * 1000, 'the table shows a ' + E.ROLES_SEC + '-second countdown');
   ok(saved === 1, 'Hall of Fame votes are saved before the round is replaced');
+  clock += E.ROLES_SEC * 1000 + 1; g.tick();
+  ok(s.round.n === n + 1 && ['brief', 'lab'].indexOf(s.phase) >= 0, 'the next round starts by itself');
   const g2 = game(6, 'pitch');
   toReveal(g2);
-  ok(g2.host('startNow').ok && g2.s.round.n === 2, 'the Host can start the next round right away');
+  ok(g2.host('startNow').ok && g2.s.phase === 'roles' && g2.s.timer.main, 'Next round goes to the table, with the countdown');
+}
+
+section('Change roles before any round');
+{
+  let clock = Date.now();
+  const g = game(6, 'pitch', (g) => { g.now = () => clock; });
+  const s = g.s;
+  for (let round = 1; round <= 3; round++) {
+    while (s.phase !== 'scoring') g.host('next');
+    s.round.phils.forEach((id) => g.act(id, { type: 'scorecard', cats: { invention: 30, pitch: 30, close: 30 }, prospects: {} }));
+    if (s.phase === 'scoring') g.host('reveal');
+    clock += E.AUTO_NEXT_SEC * 1000 + 1; g.tick();
+    ok(s.phase === 'roles', 'round ' + (round + 1) + ': the countdown stops on the table');
+    const pick = s.proposal.phils[0];
+    ok(g.host('setRole', { pid: pick, role: 'peddler' }).ok && s.proposal.peddler === pick, 'round ' + (round + 1) + ': the Host makes an Investor the Peddler');
+    ok(!s.timer.main, 'moving a player stops the countdown');
+    clock += 60000; g.tick();
+    ok(s.phase === 'roles', 'the round waits for the Host');
+    ok(g.host('begin').ok && s.round.peddler === pick, 'round ' + (round + 1) + ' starts with the Host’s Peddler');
+    while (s.phase !== 'pitch') g.host('next');
+  }
+  const g5 = game(6, 'pitch'); while (g5.s.phase !== 'scoring') g5.host('next'); g5.host('reveal');
+  g5.host('startNow'); ok(g5.host('holdTable').ok && !g5.s.timer.main && g5.s.phase === 'roles', 'Hold stops the table countdown');
+  const g6 = game(6, 'pitch'); while (g6.s.phase !== 'scoring') g6.host('next'); g6.host('reveal');
+  g6.host('startNow'); g6.host('shuffle'); ok(!g6.s.timer.main, 'Shuffle stops the table countdown too');
+}
+{
+  const toReveal = (g) => { const s = g.s; while (s.phase !== 'scoring') g.host('next'); s.round.phils.forEach((id) => g.act(id, { type: 'scorecard', cats: { invention: 30, pitch: 30, close: 30 }, prospects: {} })); if (s.phase === 'scoring') g.host('reveal'); };
   const g3 = game(6, 'pitch', (g) => g.host('settings', { autoNext: false }));
   toReveal(g3);
   ok(!g3.s.timer.main, 'the countdown can be turned off in Settings');
   const g4 = game(6, 'pitch', (g) => g.host('settings', { rounds: 1 }));
   toReveal(g4);
   ok(!g4.s.timer.main && g4.s.phase === 'reveal', 'no countdown after the last planned round');
-} else console.log('  (not built yet)');
+}
 
 section('Prospect keeps their own first name');
 {
