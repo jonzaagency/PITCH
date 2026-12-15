@@ -137,6 +137,60 @@ section('No secret');
   ok(new E.Game({ saved: { state: sv, assets: {} } }).s.settings.sleuth === false, 'an older saved game turns Secret Sleuth off');
 }
 
+section('Three scoring categories');
+{
+  ok(C.categories.length === 3 && C.categories.map((c) => c.id).join() === 'invention,pitch,close', 'The Invention, The Pitch, The Close');
+  const res = E.computeEarnings([{ cats: { invention: 50, pitch: 50, close: 50 } }], 0, []);
+  ok(res.base === 150, 'a perfect scorecard is $150');
+  ok(E.OUTLIER_GAP === 50, 'outliers are $50 from the middle (a third of the max)');
+}
+
+section('Investor bets: SOLD or NO SALE');
+{
+  const g = game(6, 'lab'), s = g.s, r = s.round, [a, b, c] = r.phils, pro = r.prospects[0];
+  ok(!g.act(r.peddler, { type: 'bet', side: 'sold' }).ok && !g.act(pro, { type: 'bet', side: 'sold' }).ok, 'only Investors bet');
+  ok(!g.act(a, { type: 'bet', side: 'maybe' }).ok, 'SOLD or NO SALE only');
+  ok(g.act(a, { type: 'bet', side: 'nosale' }).ok && g.act(a, { type: 'bet', side: 'sold' }).ok && r.bets[a] === 'sold', 'a bet can be changed while bets are open');
+  g.act(b, { type: 'bet', side: 'sold' }); g.act(c, { type: 'bet', side: 'nosale' });
+  ok(g.privateView(a).bet === 'sold' && g.privateView(a).betOpen, 'an Investor sees their own bet');
+  const pub = JSON.stringify(g.publicView().round.bets);
+  ok(g.publicView().round.bets.placed === 3 && pub.indexOf('nosale') < 0, 'the room only sees how many have bet, not which way');
+  g.host('next'); g.host('next');
+  ok(s.phase === 'close' && !g.act(a, { type: 'bet', side: 'nosale' }).ok, 'bets lock when the close starts');
+  g.act(pro, { type: 'verdict', buy: true });
+  while (s.phase !== 'scoring') g.host('next');
+  const before = [a, b, c].map((id) => s.players[id].session.earned);
+  g.host('reveal');
+  const bets = r.results.bets;
+  ok(bets.outcome === 'sold' && bets.pot === 150 && bets.winners.length === 2 && bets.each === 75, 'SOLD: 2 right calls split the $150 pot');
+  ok(s.players[a].session.earned - before[0] === 75 && s.players[c].session.earned - before[2] === 0, 'winners get paid, the wrong call gets nothing');
+  ok(g.privateView(a).myBetResult.won === 75 && g.privateView(c).myBetResult.won === 0, 'each phone shows its bet result');
+}
+{
+  const g = game(5, 'pitch'), s = g.s, r = s.round, [a] = r.phils;
+  g.act(a, { type: 'bet', side: 'sold' });
+  while (s.phase !== 'scoring') g.host('next');
+  g.host('reveal');
+  ok(r.results.bets.outcome === 'nosale' && r.results.bets.winners.length === 0, 'no decision counts as NO SALE');
+}
+
+section('Live reactions');
+{
+  let t = 1000;
+  const g = new E.Game({ code: 'TEST', now: () => t }), s = g.s;
+  for (let i = 0; i < 5; i++) g.act('p' + i, { type: 'join', name: 'N' + i });
+  g.host('start'); g.host('begin'); while (s.phase !== 'pitch') g.host('next');
+  const r = s.round, inv = r.phils[0];
+  ok(!g.act(r.peddler, { type: 'react', e: '🔥' }).ok, 'the Peddler cannot react');
+  ok(!g.act(inv, { type: 'react', e: '💩' }).ok, 'only the four reactions');
+  g.act(inv, { type: 'react', e: '🔥' }); g.act(inv, { type: 'react', e: '😂' });
+  ok(r.reacts.length === 1, 'a short cooldown stops spamming');
+  t += 1000; g.act(inv, { type: 'react', e: '😂' });
+  ok(g.publicView().round.reacts.length === 2 && g.publicView().round.reactCount['🔥'] === 1, 'the big screen gets each reaction');
+  for (let i = 0; i < 50; i++) { t += 1000; g.act(inv, { type: 'react', e: '💸' }); }
+  ok(r.reacts.length === E.REACT_KEEP && r.reacts[r.reacts.length - 1].n === 52, 'only the latest reactions are kept');
+}
+
 section('Hidden Prospect details');
 {
   const g = game(6, 'pitch'), s = g.s, r = s.round, pro = r.prospects[0], pr = r.profiles[pro], inv = r.phils[0];

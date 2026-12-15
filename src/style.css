@@ -892,3 +892,29 @@ input[type=text], input:not([type]), input[type=number], select, textarea { bord
 .combo { text-align: center; padding: 10px 12px; border-radius: 14px; background: var(--ink); border: 2px solid var(--inkline); font-size: 1.05rem; line-height: 1.3; margin-bottom: 4px; }
 .combo b { color: var(--gold); } .combo i { color: var(--sky); font-style: normal; font-weight: 700; }
 .btn.sky { background: var(--sky); color: var(--card-ink); box-shadow: 3px 3px 0 var(--inkline); }
+
+/* Investor bets (SOLD / NO SALE) */
+.bet-box { border: 3px solid var(--line, #0c0620); border-radius: 16px; background: linear-gradient(135deg, rgba(240,195,90,.16), rgba(130,214,156,.12)); padding: 12px 14px; }
+.bet-box h3 { margin: 0; }
+.bet-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.bet-btns .btn { min-height: 56px; font-size: 1.1rem; }
+.bet-btns .btn.on { outline: 3px solid var(--cream, #f6ecd6); outline-offset: 2px; }
+.bet-mine { font-family: var(--display, 'Archivo Black', sans-serif); font-size: 1.5rem; margin: 4px 0; }
+.bet-box.won { background: linear-gradient(135deg, rgba(130,214,156,.35), rgba(240,195,90,.2)); }
+.bet-box.lost { opacity: .85; }
+
+/* Live reactions: buttons on Investor phones, floating emoji on the TV */
+.react-bar { position: sticky; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px -4px 0; padding: 10px 4px calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--ink, #140b30) 22%); }
+.react-btn { font-size: 2rem; min-height: 60px; border-radius: 16px; border: 3px solid var(--line, #0c0620); background: var(--panel2, #322474); box-shadow: 3px 3px 0 var(--line, #0c0620); cursor: pointer; touch-action: manipulation; }
+.react-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line, #0c0620); }
+.react-btn.popped { animation: react-pop .35s ease-out; }
+@keyframes react-pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.react-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+.float-react { position: absolute; bottom: 90px; font-size: 64px; line-height: 1; animation: float-react 2.8s ease-out forwards; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+@keyframes float-react { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 12% { opacity: 1; transform: translate(var(--dx1), -12vh) scale(1.1); } 70% { opacity: 1; } 100% { transform: translate(var(--dx2), -70vh) scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .float-react { animation-duration: 1.2s; } }
+.tv-bets { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; padding: 6px 14px; border-radius: 999px; border: 3px solid var(--line, #0c0620); background: rgba(240,195,90,.18); }
+.verdict-banner { font-family: var(--display, 'Archivo Black', sans-serif); font-size: 3rem; text-align: center; margin: 0 0 6px; }
+.verdict-banner.sold { color: var(--mint, #82d69c); } .verdict-banner.nosale { color: #ff8a7e; }
+.bet-winners { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0; }
+.vibe { text-align: center; font-size: 1.3rem; margin: 6px 0 0; }

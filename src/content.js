@@ -769,12 +769,9 @@
 
   // The six Investor scoring categories, $0-$50 each (rulebook section 9).
   C.categories = [
-    { id: 'invention', name: 'Invention', hint: 'Product concept, name, and how well the invention is presented.' },
-    { id: 'ingenuity', name: 'Ingenuity', hint: 'Originality, creative thinking, and adaptation under pressure.' },
-    { id: 'factFinding', name: 'Fact-Finding', hint: 'Questions, listening, follow-ups, and how much they found out about the Prospect.' },
-    { id: 'objections', name: 'Overcoming Objections', hint: 'Direct, confident, credible handling of SCREW! and customer concerns.' },
-    { id: 'pitch', name: 'Overall Pitch', hint: 'Persuasion, clear value, and delivery.' },
-    { id: 'close', name: 'The Close', hint: 'Clear call to action and appropriate request for commitment.' }
+    { id: 'invention', name: 'The Invention', hint: 'The idea, the name, the sketch, and how creative it is.' },
+    { id: 'pitch', name: 'The Pitch', hint: 'Getting to know the Prospect, selling to them, and rolling with SCREW!s.' },
+    { id: 'close', name: 'The Close', hint: 'Handling objections and clearly asking for the sale.' }
   ];
 
   // Scoring anchors: what each $10 band means in every category, so Investors score the same way.

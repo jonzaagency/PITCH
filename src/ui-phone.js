@@ -173,8 +173,9 @@
       const v = st.pub, p = st.priv, r = v.round, t = v.settings.timers;
       const mm = (sec) => U.fmtTime(sec * 1000);
       const done = r.briefed && r.briefed[p.pid];
+      const betCards = [['💰', 'Bet on it', 'Will the Prospect buy? Call <b>SOLD</b> or <b>NO SALE</b> before the pitch ends. The right calls split the pot.'], ['🔥', 'React live', 'Tap 🔥 😂 💸 🙄 during the pitch and they fly across the big screen.']];
       const scoreCards = [['👀', 'Watch the Peddler', 'Your phone shows the Prospect’s hidden facts. Each one the Peddler finds out, tap it: <b>+$5</b> for them.']].concat(
-        [['💯', 'Score the pitch', 'Six categories, <b>$0–$50</b> each: Invention, Ingenuity, Fact-Finding, Objections, Overall Pitch, The Close.'],
+        [['💯', 'Score the pitch', 'Three categories, <b>$0–$50</b> each: The Invention, The Pitch, The Close.'],
           ['🎭', 'Reward the Prospect', 'Give the Prospect up to <b>$25</b> for great role-play.']]);
       const screwCards = [['🔩', 'Vote SCREW! cards', 'Throw a curveball at the Peddler, up to ' + E.INV_SCREW_MAX + ' times. They get ' + t.screw + ' seconds to roll with it.'],
         ['🤫', 'Send secret challenges', 'Like “answer in a British accent.” Up to ' + E.CHALLENGE_MAX + ' per round, straight to the Prospect’s phone.'],
@@ -186,13 +187,13 @@
           ['💵', 'Facts pay', 'Every hidden fact you learn: <b>+$5</b>. Stuck? A 💡 hint costs <b>$10</b>.'],
           ['🔩', 'SCREW!', 'The Prospect (once) and the Screwers (up to ' + E.INV_SCREW_MAX + ') can interrupt. You get <b>' + t.screw + ' seconds</b> to roll with it.'],
           ['🤝', 'Objections + Close · ' + mm(t.close), 'Answer every objection, then clearly ask for the sale.'],
-          ['🏆', 'Get paid', 'The Scorers rate you in six categories, <b>$0–$50</b> each.']],
+          ['🏆', 'Get paid', 'The Scorers rate you in three categories, <b>$0–$50</b> each. Investors are betting on whether you close the sale!']],
         prospect: [['🎭', 'Be yourself, with a twist', 'Same first name, brand-new life story. Your character sheet is below: tap a fact for a line to say.'],
           ['🧩', 'Make them work', 'Answer in character, one clue per question. Make the Peddler earn every fact.'],
           ['📱', 'Eyes up', 'Your phone only buzzes for a SCREW! card or a secret challenge (+' + U.money(E.CHALLENGE_BONUS) + ' if you pull it off).']],
-        philScore: [['🟢', 'You’re a Scorer', 'You handle the money. The Screwers handle the trouble.']].concat(scoreCards),
-        philScrew: [['🔴', 'You’re a Screwer', 'Your job is trouble. The Scorers handle the money, so relax during scoring.']].concat(screwCards),
-        phil: [['💼', 'You’re an Investor', 'This round you keep score <b>and</b> make trouble.']].concat(scoreCards.slice(0, 1), screwCards, scoreCards.slice(1),
+        philScore: [['🟢', 'You’re a Scorer', 'You handle the money. The Screwers handle the trouble.']].concat(scoreCards, betCards),
+        philScrew: [['🔴', 'You’re a Screwer', 'Your job is trouble. The Scorers handle the money, so relax during scoring.']].concat(screwCards, betCards),
+        phil: [['💼', 'You’re an Investor', 'This round you keep score <b>and</b> make trouble.']].concat(scoreCards.slice(0, 1), screwCards, scoreCards.slice(1), betCards,
           v.settings.trimOutliers && r.phils.length >= E.OUTLIER_MIN_CARDS ? [['⚖️', 'Score fairly', 'A scorecard way out of line with the room gets set aside.']] : [])
       };
       const deck = decks[p.role === 'phil' && p.crew === 'score' ? 'philScore' : p.role === 'phil' && p.crew === 'screw' ? 'philScrew' : p.role];
@@ -327,7 +328,28 @@
       const job = j.score && j.screw ? 'You’re a <b>Scorer and a Screwer</b> this round: tick off facts, make trouble, then score.'
         : j.screw ? 'You’re a <b>Screwer</b>: vote SCREW! cards onto the Peddler and secret challenges onto the Prospect, then judge them. The Scorers handle the money.'
           : 'You’re a <b>Scorer</b>: tick off each fact the Peddler finds out, then score the pitch. The Screwers handle the trouble.';
-      return '<section class="hello crew-' + esc(st.priv.crew || 'both') + '"><h2>' + text + '</h2><p>' + job + '</p></section>' + challengeVote() + objectBoard() + prospectFile() + investorMoves() + (j.score && st.pub.phase === 'close' ? scorecard(false) : ''); // the scorecard preview waits until the close, to keep the pitch simple
+      return '<section class="hello crew-' + esc(st.priv.crew || 'both') + '"><h2>' + text + '</h2><p>' + job + '</p></section>' + betBlock() + challengeVote() + objectBoard() + prospectFile() + investorMoves() + (j.score && st.pub.phase === 'close' ? scorecard(false) : ''); // the scorecard preview waits until the close, to keep the pitch simple
+    }
+
+    /** Investor bet: will the Prospect buy? Open until the close starts; the right calls split the pot. */
+    function betBlock() {
+      const v = st.pub, p = st.priv, r = v.round, b = r && r.bets;
+      if (!b) return '';
+      const pro = r.prospects.map((id) => (r.profiles[id] || {}).name || 'The Prospect').join(' and ');
+      const pot = b.stake * Math.max(1, b.placed);
+      if (!p.betOpen) {
+        return '<section class="bet-box locked"><span class="eyebrow">Your bet</span><p class="bet-mine">' + (p.bet ? (p.bet === 'sold' ? '🤝 SOLD' : '🙅 NO SALE') + ' · locked' : 'You didn’t bet this round.') + '</p><p class="muted">Winners split the pot at the Money Reveal.</p></section>';
+      }
+      return '<section class="bet-box"><div class="sec-head"><h3>💰 Bet on it</h3><span class="muted">' + b.placed + ' of ' + b.of + ' in · pot ' + U.money(pot) + '</span></div>' +
+        '<p class="muted">Will <b>' + esc(pro) + '</b> buy it? Everyone who bets adds ' + U.money(b.stake) + ' (on the house) to the pot. The right calls split it. Change your mind until the pitch ends.</p>' +
+        '<div class="bet-btns"><button class="btn big ' + (p.bet === 'sold' ? 'mint on' : 'ghost') + '" data-act="bet" data-side="sold" aria-pressed="' + (p.bet === 'sold') + '">🤝 SOLD</button>' +
+        '<button class="btn big ' + (p.bet === 'nosale' ? 'red on' : 'ghost') + '" data-act="bet" data-side="nosale" aria-pressed="' + (p.bet === 'nosale') + '">🙅 NO SALE</button></div></section>';
+    }
+    /** Live reaction buttons pinned to the bottom of an Investor's phone during the pitch and the close. */
+    function reactBar() {
+      const v = st.pub, p = st.priv;
+      if (!v || !p || p.role !== 'phil' || ['pitch', 'close'].indexOf(v.phase) < 0) return '';
+      return '<div class="react-bar" role="group" aria-label="Live reactions">' + E.REACTIONS.map((e) => '<button type="button" class="react-btn" data-act="react" data-e="' + e + '" aria-label="React ' + e + '">' + e + '</button>').join('') + '</div>';
     }
 
     /** A paid hint: the Prospect's opening question, hidden behind a button that costs $10 of this round's earnings. */
@@ -417,7 +439,7 @@
     }
     function verdictBlock() {
       const p = st.priv;
-      return '<section><h3>Would your character buy it?</h3><p class="muted">Revealed with the money. It doesn’t change the score.</p><div class="btn-row">' +
+      return '<section><h3>Would your character buy it?</h3><p class="muted">The Investors are betting on this! Revealed with the money. It doesn’t change the score.</p><div class="btn-row">' +
         '<button class="btn ' + (p.verdict === 'buy' ? 'mint' : 'ghost') + '" data-act="verdict" data-buy="1">Buy</button><button class="btn ' + (p.verdict === 'pass' ? 'red' : 'ghost') + '" data-act="verdict" data-buy="0">Pass</button></div></section>';
     }
 
@@ -428,7 +450,7 @@
       const base = p.scorecard || { cats: {}, prospects: {} };
       const sc = st.drafts[k] || (st.drafts[k] = { cats: Object.assign(C.categories.reduce((o, c) => { o[c.id] = 25; return o; }, {}), base.cats), prospects: Object.assign({}, base.prospects) });
       const total = C.categories.reduce((s, c) => s + Number(sc.cats[c.id] || 0), 0);
-      return '<section class="scorecard"><div class="sec-head"><h3>' + (canSubmit ? 'Your scorecard' : 'Scorecard (submit opens after the close)') + '</h3><span class="sc-total">' + U.money(total) + '<em>/ $300</em></span></div>' +
+      return '<section class="scorecard"><div class="sec-head"><h3>' + (canSubmit ? 'Your scorecard' : 'Scorecard (submit opens after the close)') + '</h3><span class="sc-total">' + U.money(total) + '<em>/ ' + U.money(E.CATEGORY_MAX * C.categories.length) + '</em></span></div>' +
         '<details class="score-guide"><summary>Scoring guide</summary>' + C.scoreAnchors.map((a, k) => '<p><b class="sl-band b' + k + '">$' + a.min + '–$' + a.max + ' · ' + esc(a.name) + '</b> ' + esc(a.desc) + '</p>').join('') + '</details>' +
         C.categories.map((c) => '<label class="slider" data-key="sl-' + c.id + '"><span class="sl-top"><b>' + esc(c.name) + '</b><span class="sl-val">' + U.money(sc.cats[c.id]) + ' <em class="sl-band b' + C.scoreAnchors.indexOf(C.anchorFor(sc.cats[c.id])) + '">' + esc(C.anchorFor(sc.cats[c.id]).name) + '</em></span></span><span class="muted sl-hint">' + esc(c.hint) + '</span>' +
           '<input type="range" min="0" max="50" step="5" id="sc-' + c.id + '" data-score="cats.' + c.id + '" value="' + Number(sc.cats[c.id]) + '"></label>').join('') +
@@ -449,9 +471,17 @@
           '<button class="btn ' + (p.hofChoice === true ? 'mint' : 'ghost') + '" data-act="hof" data-yes="1">Yes, feature it</button><button class="btn ' + (p.hofChoice === false ? 'red' : 'ghost') + '" data-act="hof" data-yes="0">No thanks</button></div></section>';
       }
       return '<section class="hello">' + (mine != null ? '<span class="eyebrow">You earned this round</span><div class="price-tag big-tag"><b>' + U.money2(mine) + '</b></div>' : '<h2>Money reveal</h2>') +
-        '<p>Tonight so far: <b>' + U.money2(p.earned) + '</b></p></section>' + hof + shop() + wallet();
+        '<p>Tonight so far: <b>' + U.money2(p.earned) + '</b></p></section>' + betResult() + hof + shop() + wallet();
     }
 
+    /** An Investor's bet at the Money Reveal. */
+    function betResult() {
+      const b = st.priv.myBetResult;
+      if (!b) return '';
+      const call = b.outcome === 'sold' ? '🤝 SOLD!' : '🙅 NO SALE';
+      if (!b.side) return '<section class="bet-box"><span class="eyebrow">The verdict</span><p class="bet-mine">' + call + '</p><p class="muted">You didn’t bet this round. Next time, call it!</p></section>';
+      return '<section class="bet-box ' + (b.won ? 'won' : 'lost') + '"><span class="eyebrow">The verdict</span><p class="bet-mine">' + call + '</p><p>' + (b.won ? 'You called it! <b>+' + U.money2(b.won) + '</b> from the pot.' : 'Wrong call. Better luck next pitch.') + '</p></section>';
+    }
     function awardsScreen() {
       const v = st.pub, p = st.priv, aw = v.awards;
       if (!aw) return '';
@@ -596,7 +626,7 @@
     }
 
     function render() {
-      U.morph(root, '<div class="phone">' + header() + banners() + '<main class="ph-body" data-key="pb-' + (st.pub ? st.pub.phase + '-' + (st.priv && st.priv.role) : 'x') + '">' + body() + '</main>' + screwPop() + (objectPop() || challengePop()) + '</div>');
+      U.morph(root, '<div class="phone">' + header() + banners() + '<main class="ph-body" data-key="pb-' + (st.pub ? st.pub.phase + '-' + (st.priv && st.priv.role) : 'x') + '">' + body() + '</main>' + reactBar() + screwPop() + (objectPop() || challengePop()) + '</div>');
       mountPads(); mountReels();
       // keep the character cards on the card the player was reading (a new phase, or the page moving
       // things around, would otherwise snap them back to the first card)
@@ -745,6 +775,8 @@
       else if (a === 'screw') { send({ type: 'screw', idx: Number(d.idx) }); st.confirm = null; U.vibrate(100); }
       else if (a === 'pitchDone') { send({ type: 'pitchDone' }); st.confirm = null; }
       else if (a === 'objection') send({ type: 'objection' });
+      else if (a === 'bet') { st.priv.bet = d.side; send({ type: 'bet', side: d.side }); }
+      else if (a === 'react') { send({ type: 'react', e: d.e }); el.classList.remove('popped'); void el.offsetWidth; el.classList.add('popped'); if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); return; }
       else if (a === 'verdict') { st.priv.verdict = d.buy === '1' ? 'buy' : 'pass'; send({ type: 'verdict', buy: d.buy === '1' }); }
       else if (a === 'submitScore') { const k = 'sc-r' + r.n; send({ type: 'scorecard', cats: st.drafts[k].cats, prospects: st.drafts[k].prospects }); U.toast('Scorecard sent'); }
       else if (a === 'hof') send({ type: 'hof', yes: d.yes === '1' });

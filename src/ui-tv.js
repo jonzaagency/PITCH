@@ -148,7 +148,7 @@
         '<ol class="brief-steps"><li><b>Creation Lab</b> ' + mm(st.lab) + '<span>The Peddler invents; the Prospect draws their character.</span></li>' +
         '<li><b>The Pitch</b> ' + mm(st.pitch) + '<span>The Peddler gets to know the Prospect and sells to them. Scorers award ' + U.money(E.DETAIL_BONUS) + ' for every hidden fact learned; the secret is $25.' + (v.settings.sleuth ? ' Scorers also guess the secret.' : '') + ' Screwers SCREW! the Peddler and send the Prospect secret challenges.</span></li>' +
         '<li><b>Objections + Close</b> ' + mm(st.close) + '<span>Final objections, then ask for the sale. Screwers send funny objections to the Prospect.</span></li>' +
-        '<li><b>Money Reveal</b><span>Scorers score six categories, $0–$50 each.</span></li></ol></section>';
+        '<li><b>Money Reveal</b><span>Scorers score three categories, $0–$50 each. Investors who called SOLD or NO SALE right split the pot.</span></li></ol></section>';
     }
 
     function lab(v) {
@@ -197,7 +197,14 @@
         '<div class="duo-right">' + inventionShow(v) + investorScrewTags(v) +
         '<p class="duo-call"><b>' + esc(player(r.peddler).name) + ':</b> get to know ' + esc(r.prospects.map((id) => r.profiles[id].name).join(', ')) + ', then sell it to them. ' +
         '<b>Scorers:</b> tap each fact the moment the Peddler learns it (+' + U.money(E.DETAIL_BONUS) + ').' + ' <b>Screwers:</b> vote SCREW!s and secret challenges onto the table.</p>' +
-        '</div></section>';
+        betPill(v) + '</div></section>';
+    }
+
+    /** How many Investors have bet, and the pot (never which way). */
+    function betPill(v) {
+      const b = v.round && v.round.bets;
+      if (!b || !b.of) return '';
+      return '<p class="center"><span class="tv-bets">💰 ' + b.placed + ' of ' + b.of + ' Investors bet · pot ' + U.money(b.stake * b.placed) + (b.open ? ' · bets close when the pitch ends' : ' · bets locked') + '</span></p>';
     }
 
     function close(v) {
@@ -207,7 +214,7 @@
       return '<section class="close duo">' +
         '<div class="duo-left">' + r.prospects.map((id) => portfolio(v, id, tags(id))).join('') + '</div>' +
         '<div class="duo-right">' + inventionShow(v, true) +
-        '<p class="duo-call">Prospect: raise one final objection. ' + esc(player(r.peddler).name) + ': answer it and <b>ask for the sale</b>.</p>' + '</div></section>';
+        '<p class="duo-call">Prospect: raise one final objection. ' + esc(player(r.peddler).name) + ': answer it and <b>ask for the sale</b>.</p>' + betPill(v) + '</div></section>';
     }
 
     function scoring(v) {
@@ -216,7 +223,7 @@
       let scorers = crewIds(r, 'score').filter(live);
       if (!scorers.length) scorers = r.phils;
       const inN = scorers.filter((id) => r.scorecardsIn.indexOf(id) >= 0).length;
-      return '<section class="scoring"><div class="round-title"><div class="eyebrow">Scorers</div><h2>Score the pitch on your phone</h2><p class="muted">Six categories, $0 to $50 each. Score what you saw, not who you like.</p>' +
+      return '<section class="scoring"><div class="round-title"><div class="eyebrow">Scorers</div><h2>Score the pitch on your phone</h2><p class="muted">Three categories, $0 to $50 each. Score what you saw, not who you like.</p>' +
         '</div>' +
         '<div class="phil-grid">' + scorers.map((id) => '<div class="phil' + (r.scorecardsIn.indexOf(id) >= 0 ? ' in' : '') + '" data-key="ph-' + esc(id) + '">' + U.avatar(player(id), 'lg') + '<span>' + esc(player(id).name) + '</span>' +
           (r.scorecardsIn.indexOf(id) >= 0 ? '<span class="ok">Scored ✓</span>' : '<span class="muted">Scoring…</span>') + '</div>').join('') + '</div>' +
@@ -228,12 +235,18 @@
       const r = v.round, res = r.results;
       const gr = game.s.round;
       const bars = C.categories.map((c, i) => '<div class="bar-row" style="--d:' + (0.25 * i).toFixed(2) + 's"><span class="bar-name">' + esc(c.name) + '</span><span class="bar"><i style="--w:' + ((res.catAvg[c.id] / 50) * 100).toFixed(1) + '%"></i></span><span class="bar-amt">' + U.money(res.catAvg[c.id]) + '</span></div>').join('');
-      return '<section class="reveal"><div class="rv-main"><div class="eyebrow">' + esc(player(r.peddler).name) + '’s pitch</div><h2 class="prod">' + esc(r.invention.name) + '</h2>' +
+      const bt = res.bets;
+      const vibe = Object.keys(res.reactCount || {}).filter((e) => res.reactCount[e]).map((e) => e + ' ' + res.reactCount[e]).join('   ');
+      const betLine = bt ? '<div class="verdict-banner ' + bt.outcome + '">' + (bt.outcome === 'sold' ? '🤝 SOLD!' : '🙅 NO SALE') + '</div>' +
+        (bt.pot ? (bt.winners.length ? '<p class="center">Called it: the ' + U.money(bt.pot) + ' pot goes to</p><div class="bet-winners">' + bt.winners.map((id) => '<span class="tag ok">' + esc(player(id).name) + ' +' + U.money2(bt.each) + '</span>').join('') + '</div>'
+          : '<p class="center muted">Nobody called it. The ' + U.money(bt.pot) + ' pot goes back to the house.</p>') : '') : '';
+      return '<section class="reveal"><div class="rv-main">' + betLine + '<div class="eyebrow">' + esc(player(r.peddler).name) + '’s pitch</div><h2 class="prod">' + esc(r.invention.name) + '</h2>' +
         '<div class="bars">' + bars + '</div>' +
         '<div class="math"><div><span>Average scorecard</span><b>' + U.money2(res.base) + '</b><em>' + res.scorecards + ' scorecard' + (res.scorecards === 1 ? '' : 's') + '</em></div>' +
         '<div class="plus">+</div><div><span>Details learned</span><b>' + U.money2(res.detailBonus || 0) + '</b><em>' + (res.details || 0) + ' × ' + U.money(E.DETAIL_BONUS) + '</em></div>' +
         (res.hints ? '<div class="plus">−</div><div><span>Hints used</span><b>' + U.money2(res.hintCost) + '</b><em>' + res.hints + ' × ' + U.money(E.HINT_COST) + '</em></div>' : '') + '<div class="plus">=</div>' +
         '<div class="price-tag big-tag"><span>Peddler earns</span><b>' + U.money2(res.total) + '</b></div></div>' +
+        (vibe ? '<p class="vibe">Room vibe: ' + vibe + '</p>' : '') +
         (res.setAside && res.setAside.length ? '<p class="set-aside">' + res.setAside.map((x) => 'One ' + U.money(x.total) + ' scorecard was set aside for being way ' + (x.side === 'low' ? 'below' : 'above') + ' the rest of the room.').join(' ') + '</p>' : '') + '</div>' +
         '<div class="rv-side"><h3>The Prospect</h3>' + r.prospects.map((id) => '<div class="rv-pro" data-key="rv-' + esc(id) + '">' + portrait(gr, id, 'sm') + '<div><span><b>' + esc(r.profiles[id].name) + '</b><span class="muted"> · ' + esc(player(id).name) + '</span></span>' +
           '<span class="stamp ' + (r.verdicts[id] === 'buy' ? 'buy' : 'pass') + '">' + (r.verdicts[id] === 'buy' ? 'Would buy' : r.verdicts[id] === 'pass' ? 'Pass' : 'Undecided') + '</span>' +
@@ -391,6 +404,35 @@
         if (['screw', 'money', 'join', 'leave', 'round', 'shop'].indexOf(f.kind) < 0) U.toast(f.text, f.big ? 'big' : '');
       });
       lastFeed = Math.max(lastFeed, maxId);
+      floatReacts(v);
+    }
+
+    /** Live reactions: each new one floats up the big screen from a random spot. */
+    let lastReactKey = null;
+    function floatReacts(v) {
+      const r = v.round;
+      const key = r ? r.n : null;
+      const list = (r && r.reacts) || [];
+      const top = list.length ? list[list.length - 1].n : 0;
+      if (lastReactKey === null || lastReactKey.round !== key) { lastReactKey = { round: key, n: top }; return; }
+      const fresh = list.filter((x) => x.n > lastReactKey.n).slice(-12);
+      lastReactKey.n = Math.max(lastReactKey.n, top);
+      if (!fresh.length || ['pitch', 'close'].indexOf(v.phase) < 0) return;
+      if (!root.getClientRects().length) return; // the TV is hidden (practice mode's phone tabs)
+      let layer = document.querySelector('.react-layer');
+      if (!layer) { layer = document.createElement('div'); layer.className = 'react-layer'; document.body.appendChild(layer); }
+      fresh.forEach((x, i) => {
+        const el = document.createElement('span');
+        el.className = 'float-react';
+        el.textContent = x.e;
+        el.style.left = (8 + Math.random() * 84) + '%';
+        el.style.setProperty('--dx1', (Math.random() * 40 - 20).toFixed(0) + 'px');
+        el.style.setProperty('--dx2', (Math.random() * 120 - 60).toFixed(0) + 'px');
+        el.style.animationDelay = (i * 0.12).toFixed(2) + 's';
+        el.style.fontSize = (52 + Math.random() * 28).toFixed(0) + 'px';
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 3400 + i * 120);
+      });
     }
 
     // ---------- events ----------

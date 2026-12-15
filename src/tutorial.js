@@ -25,9 +25,9 @@
       lines: ['The Prospect raises one last objection, and the Screwers send funny <b>objections</b> for them to act out.', 'The Peddler answers every one and <b>asks for the sale</b>.'] },
     { title: 'How Scorers score', art: () => '<div class="tut-anchors">' + C.scoreAnchors.map((a, k) =>
         '<div class="tut-anchor a' + k + '"><b>$' + a.min + '–$' + a.max + '</b><span><strong>' + esc(a.name) + '</strong> ' + esc(a.desc) + '</span></div>').join('') + '</div>',
-      lines: ['Scorers score <b>six categories</b>: Invention, Ingenuity, Fact-Finding, Overcoming Objections, Overall Pitch and The Close.', 'Use the same scale for each one. Your phone shows the band as you slide.'] },
-    { title: '4 · Money Reveal', art: () => '<div class="tut-bars">' + ['Invention', 'Fact-Finding', 'The Close'].map((n, i) => '<div class="bar-row" style="--d:' + (0.2 * i) + 's"><span class="bar-name">' + n + '</span><span class="bar"><i style="--w:' + [80, 60, 90][i] + '%"></i></span></div>').join('') + '</div><div class="price-tag big-tag"><span>Peddler earns</span><b>$190</b></div>',
-      lines: ['Scorers score six categories, $0–$50 each.', 'The Peddler earns the average plus <b>$5 per fact</b>. Then a new Peddler steps up.'] },
+      lines: ['Scorers score <b>three categories</b>: The Invention, The Pitch and The Close.', 'Use the same scale for each one. Your phone shows the band as you slide.'] },
+    { title: '4 · Money Reveal', art: () => '<div class="tut-bars">' + ['The Invention', 'The Pitch', 'The Close'].map((n, i) => '<div class="bar-row" style="--d:' + (0.2 * i) + 's"><span class="bar-name">' + n + '</span><span class="bar"><i style="--w:' + [80, 60, 90][i] + '%"></i></span></div>').join('') + '</div><div class="price-tag big-tag"><span>Peddler earns</span><b>$125</b></div>',
+      lines: ['Scorers score three categories, $0–$50 each.', 'The Peddler earns the average plus <b>$5 per fact</b>. Investors who called <b>SOLD</b> or <b>NO SALE</b> right split the betting pot.'] },
     { title: 'Your phone shows the way', art: () => phone('<div class="tut-coach"><b>The Pitch, step by step</b><ol><li>Get to know them</li><li>Learn the facts</li><li>Sell it</li></ol></div><div class="tut-btn gold">I’m done pitching</div>'),
       lines: ['Every phone shows <b>your next step</b>.', 'The Peddler gets a game plan, paid <b>hints</b> (−$10) and a <b>Move on</b> button.'] }
   ];

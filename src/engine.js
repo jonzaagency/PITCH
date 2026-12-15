@@ -33,6 +33,10 @@
   E.CHALLENGE_BONUS = 10;       // paid to the Prospect for each challenge the Investors say they pulled off
   E.INV_COOLDOWN_MS = 20000;    // at least this long between two Investor SCREW!s (or two challenges)
   E.CATEGORY_MAX = 50;
+  E.BET_STAKE = 50;             // Investor bets: each Investor who calls SOLD or NO SALE puts $50 of house money in the pot
+  E.REACTIONS = ['🔥', '😂', '💸', '🙄']; // live reaction buttons on the Investors' phones
+  E.REACT_COOLDOWN_MS = 600;    // per player, so nobody floods the big screen
+  E.REACT_KEEP = 30;            // recent reactions kept for the TV
   E.PROSPECT_AWARD_MAX = 25;
   E.SCREW_LOCKOUT_MS = 10000; // no SCREW! in the final 10 seconds of the pitch
   E.MIN_PLAYERS = 3;
@@ -54,10 +58,10 @@
    *  Returns base (average scorecard total), bonus ($25 per confirmed secret), total, per-category averages,
    *  and each Prospect's role-play award (average of the Investors' awards). */
   /** House rule: with 4+ scorecards, set aside the lowest and/or highest scorecard if it is DRAMATICALLY
-   *  out of line: more than $100 (a third of the $300 maximum) away from the middle (median) scorecard.
+   *  out of line: more than $50 (a third of the $150 maximum) away from the middle (median) scorecard.
    *  At most one low and one high card are set aside. Returns indexes into `totals`. */
   E.OUTLIER_MIN_CARDS = 4;
-  E.OUTLIER_GAP = 100;
+  E.OUTLIER_GAP = 50;
   E.findOutliers = function (totals) {
     const out = { low: null, high: null, median: null };
     if (totals.length < E.OUTLIER_MIN_CARDS) return out;
@@ -476,6 +480,8 @@
         activeScrew: null,
         objections: {},
         verdicts: {},
+        bets: {},
+        reacts: [], reactN: 0, reactCount: {}, lastReact: {},
         nepoUsed: null,
         daddy: null,
         scorecards: {},
@@ -603,6 +609,19 @@
         res.challenges[id] = { done, of: list.length, amount: done * E.CHALLENGE_BONUS };
         pay(id, res.challenges[id].amount);
       });
+      // Investor bets: the right calls split the pot (E.BET_STAKE per Investor who bet). Undecided counts as NO SALE.
+      {
+        const bets = r.bets || {};
+        const bettors = Object.keys(bets).filter((id) => r.phils.indexOf(id) >= 0);
+        const outcome = r.prospects.some((id) => r.verdicts[id] === 'buy') ? 'sold' : 'nosale';
+        const winners = bettors.filter((id) => bets[id] === outcome);
+        const pot = E.BET_STAKE * bettors.length;
+        const each = winners.length ? Math.floor((pot / winners.length) * 100) / 100 : 0;
+        const payout = {};
+        winners.forEach((id) => { payout[id] = each; pay(id, each); });
+        res.bets = { outcome, pot, each, winners, picks: Object.assign({}, bets), payout };
+      }
+      res.reactCount = Object.assign({}, r.reactCount || {});
       // Secret Sleuth payouts: every pick made during the pitch counts, even if the Peddler found that secret later.
       if (r.sleuth) {
         const targets = r.sleuth.targets;
@@ -629,7 +648,7 @@
         name: inv.name, slogan: inv.slogan,
         item: r.hand.items[inv.item], func: r.hand.functions[inv.func],
         total: res.total, base: res.base, bonus: res.bonus, sketch: inv.sketch,
-        buys: r.prospects.filter((id) => r.verdicts[id] === 'buy').length, prospects: r.prospects.length,
+        buys: r.prospects.filter((id) => r.verdicts[id] === 'buy').length, prospects: r.prospects.length, sold: res.bets.outcome === 'sold',
         // for the end-of-night awards
         cast: r.prospects.map((id) => ({ pid: id, name: r.profiles[id].name, playerName: (s.players[id] || {}).name || '', portrait: r.portraits[id] || null })),
         screws: Object.keys(r.screwPlayed).filter((by) => r.screwPlayed[by].result !== 'cancelled')
@@ -1137,6 +1156,38 @@
       return { ok: true };
     }
 
+    /** Investor bet: will the Prospect buy? Open from the start of the round until the close begins.
+     *  Everyone who bets puts E.BET_STAKE of house money in the pot; the right calls split it at the reveal. */
+    a_bet(p, a) {
+      const s = this.s, r = s.round;
+      if (!r || r.phils.indexOf(p.id) < 0) return { ok: false, error: 'Only Investors bet.' };
+      if (!this.betsOpen()) return { ok: false, error: 'Bets closed when the pitch ended.' };
+      if (a.side !== 'sold' && a.side !== 'nosale') return { ok: false, error: 'Pick SOLD or NO SALE.' };
+      r.bets = r.bets || {};
+      const first = !r.bets[p.id];
+      r.bets[p.id] = a.side;
+      if (first) this.log('bet', p.name + ' placed a bet.');
+      return { ok: true };
+    }
+    betsOpen() { return ['brief', 'lab', 'pitch'].indexOf(this.s.phase) >= 0; }
+
+    /** Live reaction from an Investor's phone; it floats across the big screen. */
+    a_react(p, a) {
+      const s = this.s, r = s.round;
+      if (!r || r.phils.indexOf(p.id) < 0) return { ok: false, error: 'Only Investors react.', quiet: true };
+      if (['pitch', 'close'].indexOf(s.phase) < 0) return { ok: false, error: 'Reactions are for the pitch.', quiet: true };
+      if (E.REACTIONS.indexOf(a.e) < 0) return { ok: false, error: 'Unknown reaction.', quiet: true };
+      if (!r.reacts) Object.assign(r, { reacts: [], reactN: 0, reactCount: {}, lastReact: {} });
+      const now = this.now();
+      if (r.lastReact[p.id] && now - r.lastReact[p.id] < E.REACT_COOLDOWN_MS) return { ok: true, quiet: true };
+      r.lastReact[p.id] = now;
+      r.reactN += 1;
+      r.reacts.push({ n: r.reactN, e: a.e, pid: p.id });
+      if (r.reacts.length > E.REACT_KEEP) r.reacts.splice(0, r.reacts.length - E.REACT_KEEP);
+      r.reactCount[a.e] = (r.reactCount[a.e] || 0) + 1;
+      return { ok: true }; // not quiet: the TV needs the update to float it
+    }
+
     a_verdict(p, a) {
       const s = this.s, r = s.round;
       if (!r || r.prospects.indexOf(p.id) < 0) return { ok: false, error: 'Only Prospects decide to buy.' };
@@ -1468,6 +1519,8 @@
             name: inv.name, slogan: inv.slogan, sketch: inv.sketch,
             item: r.hand.items[inv.item], func: r.hand.functions[inv.func]
           } : { started: !!inv.name, sketch: inv.sketch ? { id: inv.sketch.id, v: inv.sketch.v, hidden: true } : null },
+          bets: { placed: Object.keys(r.bets || {}).filter((id) => r.phils.indexOf(id) >= 0).length, of: r.phils.length, open: this.betsOpen(), stake: E.BET_STAKE },
+          reacts: r.reacts || [], reactCount: r.reactCount || {},
           screwPlayed: r.screwPlayed, activeScrew: r.activeScrew,
           // challenge text stays secret from the room (and the Peddler) until the Investors have judged it
           challenges: (r.challenges || []).map((c) => ({ n: c.n, to: c.to, open: c.open, result: c.result, tally: c.tally || null, text: c.open ? null : c.text, votes: Object.keys(c.votes).length, of: c.voters.length })),
@@ -1528,7 +1581,7 @@
         out.verdict = r.verdicts[pid] || null;
         out.learned = (r.learned && r.learned[pid]) || {};
       }
-      if (r && role === 'phil') out.crew = this.crewOf(pid);
+      if (r && role === 'phil') { out.crew = this.crewOf(pid); out.bet = (r.bets || {})[pid] || null; out.betOpen = this.betsOpen(); }
       const screwer = r && role === 'phil' && this.onCrew(pid, 'screw'), scorer = r && role === 'phil' && this.onCrew(pid, 'score');
       if (r && role === 'phil') out.jobs = { screw: screwer, score: scorer };
       if (screwer && r.objectBoard && s.phase === 'close') {
@@ -1587,7 +1640,11 @@
         out.hofChoice = r.hof[pid];
         if (role === 'peddler') out.myEarnings = r.results.total;
         if (role === 'prospect') out.myEarnings = round2(r.results.prospectAwards[pid] + ((r.results.challenges || {})[pid] || { amount: 0 }).amount);
-        if (role === 'phil' && r.results.sleuth && r.results.sleuth.targets.length) out.myEarnings = out.sleuthResult ? out.sleuthResult.amount : 0;
+        if (role === 'phil') {
+          const b = r.results.bets || { picks: {}, payout: {} };
+          out.myBetResult = { side: b.picks[pid] || null, outcome: b.outcome, won: b.payout[pid] || 0 };
+          out.myEarnings = b.payout[pid] || 0;
+        }
       }
       return out;
     }
