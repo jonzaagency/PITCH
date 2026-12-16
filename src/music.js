@@ -29,8 +29,8 @@
   const buffers = {}, loading = {};
   let on = U.store.get('pitch.music', true) !== false;
   let volume = U.store.get('pitch.musicVol', 35);
-  let ducked = false;
-  const level = () => (on && !U.muted ? Math.pow(volume / 100, 1.5) * 0.6 * (ducked ? 0.3 : 1) : 0);
+  let ducked = false, talking = false;
+  const level = () => (on && !U.muted ? Math.pow(volume / 100, 1.5) * 0.6 * (ducked ? 0.3 : 1) * (talking ? 0.4 : 1) : 0);
 
   function setup() {
     ctx = U.audioCtx();
@@ -102,6 +102,7 @@
       sync();
     },
     duck(v) { if (ducked !== !!v) { ducked = !!v; fade(); } },
+    voice(v) { if (talking !== !!v) { talking = !!v; if (out) { out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(level(), ctx.currentTime, 0.08); } } }, // the narrator is talking
     isOn: () => on,
     setOn(v) { on = !!v; U.store.set('pitch.music', on); sync(); },
     volume: () => volume,

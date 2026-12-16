@@ -111,6 +111,7 @@
         '<label class="set-row toggle"><span>Role briefing at the start of each round (turn off for veteran players)</span><input type="checkbox" id="set-brief" data-set="briefing"' + (st.briefing ? ' checked' : '') + '></label>' +
         '<label class="set-row toggle"><span>End-of-night awards vote before the final results</span><input type="checkbox" id="set-awards" data-set="awards"' + (st.awards ? ' checked' : '') + '></label>' +
         '<label class="set-row"><span>Background music volume</span><input type="range" min="0" max="100" step="5" id="set-musicvol" data-set="musicVol" value="' + U.music.volume() + '"></label>' +
+        '<label class="set-row toggle"><span>Narrator voice (host lines at big moments)</span><input type="checkbox" id="set-narrator" data-set="narrator"' + (U.narrator && U.narrator.isOn() ? ' checked' : '') + '></label>' +
         '<label class="set-row toggle"><span>Sound effects on this screen</span><input type="checkbox" id="set-sound" data-set="sound"' + (!U.muted ? ' checked' : '') + '></label></div>';
     }
 
@@ -387,7 +388,60 @@
       effects(v);
     }
 
+    /** The narrator: recorded host lines at phase changes and big moments (TV only). */
+    let nPhase = null, nFeed = null, nRound = null, nThirty = null, nPreloaded = false;
+    function narrate(v) {
+      const N = U.narrator;
+      if (!N) return;
+      if (!nPreloaded && U.audioCtx()) { nPreloaded = true; N.preload(); }
+      const maxId = v.feed.length ? v.feed[v.feed.length - 1].id : 0;
+      const fresh = nFeed === null ? [] : v.feed.filter((f) => f.id > nFeed);
+      nFeed = Math.max(nFeed || 0, maxId);
+      // time's up comes before whatever the next phase says
+      if (fresh.some((f) => f.kind === 'time') && ['lab', 'pitch', 'close'].indexOf(nPhase) >= 0) N.say('timeup');
+      if (nPhase !== v.phase) {
+        const from = nPhase;
+        nPhase = v.phase;
+        if (from !== null) {
+          const r = v.round;
+          if (v.phase === 'roles') N.say(from === 'lobby' ? 'welcome' : 'newround');
+          else if (v.phase === 'lab') N.say('lab');
+          else if (v.phase === 'pitch') N.say('pitch');
+          else if (v.phase === 'close') { N.say('close'); if (r && r.bets && r.bets.placed) N.say('betslocked'); }
+          else if (v.phase === 'scoring') N.say('scoring');
+          else if (v.phase === 'reveal' && r && r.results) {
+            const res = r.results;
+            N.say('money');
+            if (res.bets) N.say(res.bets.outcome === 'sold' ? 'sold' : 'nosale', { delay: 1600 });
+            if (res.total >= 150) N.say('bank', { delay: 2600 });
+            else if (res.total < 40) N.say('tiny', { delay: 2600 });
+          } else if (v.phase === 'final') { N.say('topseller', { delay: 600 }); N.say('goodbye', { delay: 5000 }); }
+        }
+      }
+      fresh.forEach((f) => {
+        const t = f.text || '';
+        if (f.kind === 'screw' && /^SCREW!/.test(t)) N.say('screw');
+        else if (f.kind === 'screw' && /NAILED IT/.test(t)) N.say('nailed');
+        else if (f.kind === 'screw' && /MISSED IT/.test(t)) N.say('missed');
+        else if (f.kind === 'challenge' && / sent /.test(t)) N.say('secret');
+        else if (f.kind === 'objection') N.say('objection');
+        else if (f.kind === 'hype') N.say('fire');
+        else if (f.kind === 'nepo') N.say('nepo');
+      });
+      // "Thirty seconds!" during the pitch
+      const t = v.timer.main, key = v.phase + (v.round ? v.round.n : '');
+      if (nRound !== key) { nRound = key; clearTimeout(nThirty); nThirty = null; }
+      const live = v.phase === 'pitch' && t && t.running && !v.hostPaused;
+      if (!live) { clearTimeout(nThirty); nThirty = null; } // paused: re-arm when it runs again
+      else if (t.remaining > 30200) {
+        // re-aim at the 30-second mark (the clock may have been paused or given +30s)
+        clearTimeout(nThirty);
+        nThirty = setTimeout(() => { nThirty = 'done'; if (view && view.phase === 'pitch' && !view.hostPaused) N.say('thirty'); }, t.remaining - 30000);
+      }
+    }
+
     function effects(v) {
+      narrate(v);
       if (lastPhase !== v.phase) {
         if (lastPhase !== null) U.sound(v.phase === 'reveal' || v.phase === 'final' ? 'cash' : 'start');
         if (lastPhase !== null && v.phase === 'final') saveHofList(game.awardHofEntries());
@@ -507,6 +561,7 @@
       const k = el.dataset.set;
       if (!k) return;
       if (k === 'sound') { U.muted = !el.checked; U.store.set('pitch.muted', U.muted); U.music.refresh(); }
+      else if (k === 'narrator') U.narrator.setOn(el.checked);
       else if (k === 'musicVol') { U.music.setVolume(Number(el.value)); if (!U.music.isOn() && Number(el.value) > 0) U.music.setOn(true); }
       else if (k === 'autoAdvance') host('settings', { autoAdvance: el.checked });
       else if (k === 'trimOutliers') host('settings', { trimOutliers: el.checked });

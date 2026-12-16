@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const SRC = path.join(__dirname, 'src');
-const ORDER = ['config.js', 'content.js', 'engine.js', 'net.js', 'ui-core.js', 'music.js', 'ui-tv.js', 'ui-phone.js', 'tutorial.js', 'app.js'];
+const ORDER = ['config.js', 'content.js', 'engine.js', 'net.js', 'ui-core.js', 'music.js', 'narrator.js', 'ui-tv.js', 'ui-phone.js', 'tutorial.js', 'app.js'];
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8').replace(/\n+$/, '') + '\n';
 // Images in src/assets are inlined as data URLs so each build stays one self-contained file.
 const asset = f => 'data:image/' + (f.endsWith('.webp') ? 'webp' : 'png') + ';base64,' + fs.readFileSync(path.join(SRC, 'assets', f)).toString('base64');
@@ -58,4 +58,8 @@ fs.writeFileSync(path.join(__dirname, 'docs/version.json'), JSON.stringify({ bui
 const musicSrc = path.join(__dirname, 'src/music'), musicOut = path.join(__dirname, 'docs/music');
 fs.mkdirSync(musicOut, { recursive: true });
 fs.readdirSync(musicSrc).filter((f) => f.endsWith('.m4a')).forEach((f) => fs.copyFileSync(path.join(musicSrc, f), path.join(musicOut, f)));
+// narrator lines, same idea
+const voxSrc = path.join(__dirname, 'src/vox'), voxOut = path.join(__dirname, 'docs/vox');
+fs.mkdirSync(voxOut, { recursive: true });
+fs.readdirSync(voxSrc).filter((f) => f.endsWith('.m4a')).forEach((f) => fs.copyFileSync(path.join(voxSrc, f), path.join(voxOut, f)));
 console.log('build', BUILD);
