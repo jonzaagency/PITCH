@@ -10,7 +10,7 @@
   const LINES = {
     welcome: ['welcome'], newround: ['newround'], lab: ['lab'], pitch: ['pitch1', 'pitch2'], close: ['close'],
     scoring: ['scoring'], money: ['money'], thirty: ['thirty'], timeup: ['timeup'], betslocked: ['betslocked'],
-    screw: ['screw1', 'screw2'], nailed: ['nailed'], missed: ['missed'], secret: ['secret'], objection: ['objection'],
+    screw: ['screw'], nailed: ['nailed'], missed: ['missed'], secret: ['secret'], objection: ['objection'],
     fire: ['fire'], nepo: ['nepo'], sold: ['sold1', 'sold2'], nosale: ['nosale'], bank: ['bank'],
     tiny: ['nextround'], topseller: ['topseller'], goodbye: ['goodbye']
   };
