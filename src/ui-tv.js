@@ -245,6 +245,7 @@
         '<div class="bars">' + bars + '</div>' +
         '<div class="math"><div><span>Average scorecard</span><b>' + U.money2(res.base) + '</b><em>' + res.scorecards + ' scorecard' + (res.scorecards === 1 ? '' : 's') + '</em></div>' +
         '<div class="plus">+</div><div><span>Details learned</span><b>' + U.money2(res.detailBonus || 0) + '</b><em>' + (res.details || 0) + ' × ' + U.money(E.DETAIL_BONUS) + '</em></div>' +
+        (res.hypeBonus ? '<div class="plus">+</div><div><span>Hype maxed</span><b>' + U.money2(res.hypeBonus) + '</b><em>🔥 the room went wild</em></div>' : '') +
         (res.hints ? '<div class="plus">−</div><div><span>Hints used</span><b>' + U.money2(res.hintCost) + '</b><em>' + res.hints + ' × ' + U.money(E.HINT_COST) + '</em></div>' : '') + '<div class="plus">=</div>' +
         '<div class="price-tag big-tag"><span>Peddler earns</span><b>' + U.money2(res.total) + '</b></div></div>' +
         (vibe ? '<p class="vibe">Room vibe: ' + vibe + '</p>' : '') +
@@ -373,11 +374,13 @@
       const ph = v.phase;
       const body = { lobby, roles, brief, lab, pitch, close, scoring, reveal, final, awards }[ph](v);
       const timer = v.timer.main && !v.round?.activeScrew ? U.timerHTML(v.timer.main, recvAt, 'main-timer', true) : (v.timer.main ? U.timerHTML(v.timer.main, recvAt, 'main-timer paused-by-screw') : '');
-      const html = '<div class="tv phase-' + ph + '">' +
+      const hype = v.round && v.round.hype && (ph === 'pitch' || ph === 'close');
+      const html = '<div class="tv phase-' + ph + (hype ? ' has-hype' : '') + '">' +
         '<header class="tv-top">' + U.wordmark() +
         '<div class="tv-phase">' + (v.round && ['lobby', 'final', 'roles', 'awards'].indexOf(ph) < 0 ? '<span class="eyebrow">Round ' + v.round.n + '</span>' : '') + '<span class="ph-name">' + PHASE_TITLE[ph] + '</span>' + stepper(ph) + '</div>' +
         '<div class="tv-right">' + (v.hostPaused ? '<span class="tag red">Paused</span>' : '') + (v.expired && !v.settings.autoAdvance ? '<span class="tag red">Time!</span>' : '') + timer + '</div></header>' +
         '<main class="tv-stage" data-key="stage-' + ph + '">' + body + '</main>' +
+        (hype ? '<div class="hype-meter' + (v.round.hype.maxed ? ' maxed' : '') + '" data-key="hype"><span class="hype-label">HYPE</span><div class="hype-tube"><i></i></div><span class="hype-goal">Max it: +' + U.money(v.round.hype.bonus) + '</span></div>' : '') +
         '<footer class="tv-bottom">' + strip(v) + dock(v) + '</footer>' +
         settingsPanel(v, false) + screwOverlay(v) + daddyOverlay(v) + manageOverlay(v) + hofOverlay() + menuOverlay(v) + '</div>';
       U.morph(root, html);
@@ -407,6 +410,7 @@
       });
       lastFeed = Math.max(lastFeed, maxId);
       floatReacts(v);
+      hypeMeter(v);
     }
 
     /** Live reactions: each new one floats up the big screen from a random spot. */
@@ -435,6 +439,34 @@
         layer.appendChild(el);
         setTimeout(() => el.remove(), 3400 + i * 120);
       });
+    }
+
+    /** The hype meter: a tall bar on the right edge during the pitch, fed by reactions and draining when the room goes quiet. */
+    let hypeState = { round: null, maxed: false };
+    function hypeMeter(v) {
+      const r = v.round;
+      const el = root.querySelector('.hype-meter');
+      if (!el || !r || !root.getClientRects().length) return;
+      const fill = el.querySelector('i'), h = r.hype;
+      // jump to the current level, then drain smoothly to zero at the engine's rate
+      fill.style.transition = 'none';
+      fill.style.height = h.now + '%';
+      void fill.offsetHeight;
+      fill.style.transition = 'height ' + (h.now / h.decay).toFixed(2) + 's linear';
+      fill.style.height = '0%';
+      el.classList.toggle('hot', h.now >= 70);
+      clearTimeout(hypeState.cool);
+      if (h.now >= 70) hypeState.cool = setTimeout(() => el.classList.remove('hot'), (h.now - 70) / h.decay * 1000);
+      if (hypeState.round !== r.n) hypeState = { round: r.n, maxed: !!h.maxed, cool: hypeState.cool };
+      if (h.maxed && !hypeState.maxed) {
+        hypeState.maxed = true;
+        const boom = document.createElement('div');
+        boom.className = 'hype-boom';
+        boom.textContent = '🔥 HYPE MAXED! 🔥';
+        document.body.appendChild(boom);
+        setTimeout(() => boom.remove(), 1800);
+        U.sound('ding');
+      }
     }
 
     // ---------- events ----------

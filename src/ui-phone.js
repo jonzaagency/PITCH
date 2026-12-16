@@ -173,7 +173,7 @@
       const v = st.pub, p = st.priv, r = v.round, t = v.settings.timers;
       const mm = (sec) => U.fmtTime(sec * 1000);
       const done = r.briefed && r.briefed[p.pid];
-      const betCards = [['💰', 'Bet on it', 'Will the Prospect buy? Call <b>SOLD</b> or <b>NO SALE</b> before the pitch ends. The right calls split the pot.'], ['🔥', 'React live', 'Tap 🔥 😂 💸 🙄 during the pitch and they fly across the big screen.']];
+      const betCards = [['💰', 'Bet on it', 'Will the Prospect buy? Call <b>SOLD</b> or <b>NO SALE</b> before the pitch ends. The right calls split the pot.'], ['🔥', 'React live', 'Tap 🔥 😂 💸 🙄 during the pitch and they fly across the big screen and fill the hype meter. Max it out and the Peddler gets +$10. 🙄 drains it.']];
       const scoreCards = [['👀', 'Watch the Peddler', 'Your phone shows the Prospect’s hidden facts. Each one the Peddler finds out, tap it: <b>+$5</b> for them.']].concat(
         [['💯', 'Score the pitch', 'Three categories, <b>$0–$50</b> each: The Invention, The Pitch, The Close.'],
           ['🎭', 'Reward the Prospect', 'Give the Prospect up to <b>$25</b> for great role-play.']]);

@@ -38,6 +38,10 @@
   E.REACTIONS = ['🔥', '😂', '💸', '🙄']; // live reaction buttons on the Investors' phones
   E.REACT_COOLDOWN_MS = 600;    // per player, so nobody floods the big screen
   E.REACT_KEEP = 30;            // recent reactions kept for the TV
+  E.HYPE = { '🔥': 9, '💸': 9, '😂': 7, '🙄': -8 }; // what each reaction does to the hype meter (0 to 100)
+  E.HYPE_DECAY = 4;             // points the meter loses per second when the room goes quiet
+  E.HYPE_GAP_MS = 1500;         // one player's taps count toward hype at most this often (they still float)
+  E.HYPE_BONUS = 10;            // Peddler bonus the first time the meter maxes out in a round
   E.PROSPECT_AWARD_MAX = 25;
   E.SCREW_LOCKOUT_MS = 10000; // no SCREW! in the final 10 seconds of the pitch
   E.MIN_PLAYERS = 3;
@@ -484,6 +488,7 @@
         verdicts: {},
         bets: {},
         reacts: [], reactN: 0, reactCount: {}, lastReact: {},
+        hype: 0, hypeAt: 0, hypePeak: 0, hypeMaxed: false, lastHype: {},
         nepoUsed: null,
         daddy: null,
         scorecards: {},
@@ -593,6 +598,10 @@
       res.hints = Object.keys(r.hints || {}).filter((id) => r.prospects.indexOf(id) >= 0).length;
       res.hintCost = Math.min(res.hints * E.HINT_COST, round2(res.total + res.detailBonus));
       res.total = round2(res.total + res.detailBonus - res.hintCost);
+      // +$10 if the room maxed out the hype meter
+      res.hypePeak = Math.round(r.hypePeak || 0);
+      res.hypeBonus = r.hypeMaxed ? E.HYPE_BONUS : 0;
+      res.total = round2(res.total + res.hypeBonus);
       r.results = res;
       const pay = (pid, amt) => {
         const p = s.players[pid];
@@ -1172,6 +1181,12 @@
       if (first) this.log('bet', p.name + ' placed a bet.');
       return { ok: true };
     }
+    /** The hype meter right now (it drains at E.HYPE_DECAY points a second). */
+    hypeNow() {
+      const r = this.s.round;
+      if (!r || !r.hype) return 0;
+      return Math.max(0, r.hype - E.HYPE_DECAY * (this.now() - r.hypeAt) / 1000);
+    }
     betsOpen() { return ['brief', 'lab', 'pitch'].indexOf(this.s.phase) >= 0; }
 
     /** Live reaction from an Investor's phone; it floats across the big screen. */
@@ -1188,6 +1203,18 @@
       r.reacts.push({ n: r.reactN, e: a.e, pid: p.id });
       if (r.reacts.length > E.REACT_KEEP) r.reacts.splice(0, r.reacts.length - E.REACT_KEEP);
       r.reactCount[a.e] = (r.reactCount[a.e] || 0) + 1;
+      // hype meter: decays while the room is quiet; each player feeds it at most once per E.HYPE_GAP_MS
+      if (!r.lastHype) r.lastHype = {};
+      if (!r.lastHype[p.id] || now - r.lastHype[p.id] >= E.HYPE_GAP_MS) {
+        r.lastHype[p.id] = now;
+        r.hype = Math.max(0, Math.min(100, this.hypeNow() + E.HYPE[a.e]));
+        r.hypeAt = now;
+        r.hypePeak = Math.max(r.hypePeak || 0, r.hype);
+        if (r.hype >= 100 && !r.hypeMaxed) {
+          r.hypeMaxed = true;
+          this.log('hype', '🔥 HYPE MAXED! ' + this.s.players[r.peddler].name + ' gets +$' + E.HYPE_BONUS + '!', { big: true });
+        }
+      }
       return { ok: true }; // not quiet: the TV needs the update to float it
     }
 
@@ -1525,6 +1552,7 @@
           } : { started: !!inv.name, sketch: inv.sketch ? { id: inv.sketch.id, v: inv.sketch.v, hidden: true } : null },
           bets: { placed: Object.keys(r.bets || {}).filter((id) => r.phils.indexOf(id) >= 0).length, of: r.phils.length, open: this.betsOpen(), stake: E.BET_STAKE },
           reacts: r.reacts || [], reactCount: r.reactCount || {},
+          hype: { now: Math.round(this.hypeNow() * 10) / 10, decay: E.HYPE_DECAY, maxed: !!r.hypeMaxed, bonus: E.HYPE_BONUS },
           screwPlayed: r.screwPlayed, activeScrew: r.activeScrew,
           // challenge text stays secret from the room (and the Peddler) until the Investors have judged it
           challenges: (r.challenges || []).map((c) => ({ n: c.n, to: c.to, open: c.open, result: c.result, tally: c.tally || null, text: c.open ? null : c.text, votes: Object.keys(c.votes).length, of: c.voters.length })),

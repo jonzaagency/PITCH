@@ -191,6 +191,40 @@ section('Live reactions');
   ok(r.reacts.length === E.REACT_KEEP && r.reacts[r.reacts.length - 1].n === 52, 'only the latest reactions are kept');
 }
 
+section('Hype meter');
+{
+  let t = 1000;
+  const g = new E.Game({ code: 'TEST', now: () => t }), s = g.s;
+  for (let i = 0; i < 6; i++) g.act('p' + i, { type: 'join', name: 'N' + i });
+  g.host('start'); g.host('begin'); while (s.phase !== 'pitch') g.host('next');
+  const r = s.round, [a, b] = r.phils;
+  const hype = () => g.publicView().round.hype.now;
+  g.act(a, { type: 'react', e: '🔥' });
+  ok(hype() === E.HYPE['🔥'], 'a 🔥 fills the meter');
+  t += 700; g.act(a, { type: 'react', e: '🔥' });
+  ok(r.reacts.length === 2 && Math.abs(hype() - (E.HYPE['🔥'] - E.HYPE_DECAY * 0.7)) < 0.2, 'fast taps still float but only count toward hype every 1.5s');
+  t += 10000;
+  ok(hype() === 0, 'the meter drains when the room goes quiet');
+  g.act(b, { type: 'react', e: '🙄' });
+  ok(hype() === 0, 'an eye-roll drags it down (never below zero)');
+  let n = 0;
+  while (!r.hypeMaxed && n < 200) { t += 1500; r.phils.forEach((id) => g.act(id, { type: 'react', e: '💸' })); n++; }
+  ok(r.hypeMaxed && hype() <= 100, 'a cheering room maxes the meter');
+  ok(s.feed.some((f) => f.kind === 'hype' && f.big), 'the big screen announces HYPE MAXED');
+  while (s.phase !== 'scoring') g.host('next');
+  r.phils.forEach((id) => g.act(id, { type: 'scorecard', cats: { invention: 20, pitch: 20, close: 20 }, prospects: {} }));
+  if (s.phase === 'scoring') g.host('reveal');
+  ok(r.results.hypeBonus === E.HYPE_BONUS && r.results.hypePeak === 100, 'maxing the hype pays the Peddler +$' + E.HYPE_BONUS);
+  ok(r.results.total === 60 + E.HYPE_BONUS + (r.results.detailBonus || 0), 'the hype bonus is in the Peddler’s total');
+}
+{
+  const g = game(6, 'pitch'), s = g.s, r = s.round;
+  while (s.phase !== 'scoring') g.host('next');
+  r.phils.forEach((id) => g.act(id, { type: 'scorecard', cats: {}, prospects: {} }));
+  if (s.phase === 'scoring') g.host('reveal');
+  ok(r.results.hypeBonus === 0, 'no hype, no bonus');
+}
+
 section('Hidden Prospect details');
 {
   const g = game(6, 'pitch'), s = g.s, r = s.round, pro = r.prospects[0], pr = r.profiles[pro], inv = r.phils[0];
