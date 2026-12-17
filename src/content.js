@@ -639,6 +639,9 @@
     'Use a fancy French word in your next answer. Mispronounce it.',
     'Turn your next answer into a dramatic movie trailer.',
     'Keep checking your watch like you have somewhere to be.',
+    'Turn the opposite way while answering your next question.',
+    'Smile as wide as you can while answering your next question.',
+    'Dramatically hold your breath while listening to the Peddler.',
     'Answer as if you are a robot who is learning human feelings.'
   ];
 
