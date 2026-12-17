@@ -408,29 +408,47 @@ section('Peddler moves the round on');
   ok(!g.act(r.peddler, { type: 'peddlerNext' }).ok, 'the Peddler cannot reveal the money');
 }
 
-section('Investor objections');
-if (typeof E.Game.prototype.a_objectVote === 'function') {
+section('Investors vote on the objection');
+{
   const gp = game(8, 'pitch');
-  ok(!gp.privateView(gp.s.round.phils[0]).objectBoard && !gp.act(gp.s.round.phils[0], { type: 'objectVote', idx: 0 }).ok, 'no Investor objections during the PITCH!');
-  const g = game(8, 'close'), s = g.s, r = s.round;
-  const inv = r.phils;
-  ok(inv.length >= 2, 'enough Investors for the test (' + inv.length + ')');
-  const pv = g.privateView(inv[0]).objectBoard;
-  ok(pv && pv.options.length === 3, 'Investors see 3 objection options');
-  ok(!g.act(r.prospects[0], { type: 'objectVote', idx: 0 }).ok, 'Prospects cannot vote objections');
-  inv.forEach((id) => g.act(id, { type: 'objectVote', idx: 1 }));
-  const sent = r.investorObjections[r.investorObjections.length - 1];
-  ok(sent && sent.text === pv.options[1], 'the top-voted objection is sent');
-  ok(g.privateView(sent.to).investorObjection && g.privateView(sent.to).investorObjection.text === sent.text, 'the Prospect gets it on their phone');
-  ok(g.act(sent.to, { type: 'objectionDone' }).ok && !g.privateView(sent.to).investorObjection, 'the Prospect can mark it done');
-  ok(!g.act(inv[0], { type: 'objectVote', idx: 0 }).ok, 'a short wait is enforced between objections');
+  ok(!gp.privateView(gp.s.round.phils[0]).objectBoard && !gp.act(gp.s.round.phils[0], { type: 'objectVote', idx: 0 }).ok, 'no objection vote during the pitch');
+  REAL_CREWS = true;
+  const g = game(7, 'close'), s = g.s, r = s.round, inv = r.phils;
+  ok(r.prospects.length === 1 && inv.length === 5, '7 players: 1 Prospect, 5 Investors');
+  ok(inv.every((id) => g.privateView(id).objectBoard && g.privateView(id).objectBoard.options.length === 3), 'every Investor (Scorers and Screwers) sees the same 3 objections');
+  ok(!g.act(r.prospects[0], { type: 'objectVote', idx: 0 }).ok && !g.act(r.peddler, { type: 'objectVote', idx: 0 }).ok, 'the Prospect and the Peddler don’t vote');
+  const opts = r.objectBoard.options.slice();
+  g.act(inv[0], { type: 'objectVote', idx: 2 }); g.act(inv[1], { type: 'objectVote', idx: 2 });
+  ok(!r.investorObjections.length && g.publicView().round.objectVote.votes === 2, '2 of 5 is not a majority yet; the big screen shows the count');
+  g.act(inv[2], { type: 'objectVote', idx: 2 });
+  const sent = r.investorObjections[0];
+  ok(sent && sent.text === opts[2] && sent.to === r.prospects[0], '3 of 5 agree: it goes to the Prospect');
+  ok(g.privateView(sent.to).investorObjection.text === sent.text, 'it pops up on the Prospect’s phone');
+  ok(g.publicView().round.objectVote.sent[0].text === sent.text, 'the big screen shows it so the Peddler can defend it');
+  ok(!g.act(inv[3], { type: 'objectVote', idx: 0 }).ok && r.investorObjections.length === 1, 'one objection per Prospect');
+  ok(g.act(sent.to, { type: 'objectionDone' }).ok && r.objections[sent.to] && !g.privateView(sent.to).investorObjection, 'the Prospect taps Done once they’ve said it');
+}
+{
+  const g = game(7, 'close'), r = g.s.round, inv = r.phils, opts = r.objectBoard.options.slice();
+  [0, 0, 1, 1, 2].forEach((k, i) => g.act(inv[i], { type: 'objectVote', idx: k }));
+  ok(r.investorObjections.length === 1 && [opts[0], opts[1]].indexOf(r.investorObjections[0].text) >= 0, 'everyone voted, 2–2–1: one of the two leaders goes at random');
+}
+{
   let clock = Date.now();
-  g.now = () => clock;
-  for (let k = 0; k < 4; k++) { clock += E.OBJECT_COOLDOWN_MS + 1; inv.forEach((id) => g.act(id, { type: 'objectVote', idx: 0 })); }
-  ok(r.investorObjections.length === E.OBJECT_MAX, 'at most ' + E.OBJECT_MAX + ' objections per round');
-  const counts = r.prospects.map((id) => r.investorObjections.filter((o) => o.to === id).length);
-  ok(Math.max.apply(null, counts) - Math.min.apply(null, counts) <= 1, 'objections are spread across the Prospects');
-} else console.log('  (not built yet)');
+  const g = game(7, 'close', (g) => { g.now = () => clock; }), s = g.s, r = s.round, inv = r.phils, opts = r.objectBoard.options.slice();
+  g.act(inv[0], { type: 'objectVote', idx: 1 });
+  clock += 5000; g.tick();
+  ok(!r.investorObjections.length, 'still open 5 seconds in');
+  clock += E.OBJECT_VOTE_SEC * 1000; g.tick();
+  ok(r.investorObjections.length === 1 && r.investorObjections[0].text === opts[1], 'after ' + E.OBJECT_VOTE_SEC + ' seconds the top pick goes, even without a majority');
+}
+{
+  let clock = Date.now();
+  const g = game(7, 'close', (g) => { g.now = () => clock; }), r = g.s.round, opts = r.objectBoard.options.slice();
+  clock += E.OBJECT_VOTE_SEC * 1000 + 1; g.tick();
+  ok(r.investorObjections.length === 1 && opts.indexOf(r.investorObjections[0].text) >= 0, 'nobody voted: the game picks one so there is always an objection');
+  REAL_CREWS = false;
+}
 
 section('Next round starts by itself');
 if (E.AUTO_NEXT_SEC) {

@@ -149,7 +149,7 @@
           (r.phils.length > 1 ? who(crewIds(r, 'score'), 'phil', 'Scorers') + who(crewIds(r, 'screw'), 'phil rcol-screw', 'Screwers') : who(r.phils, 'phil', 'Investor')) + '</div>' +
         '<ol class="brief-steps"><li><b>Creation Lab</b> ' + mm(st.lab) + '<span>The Peddler invents; the Prospect draws their character.</span></li>' +
         '<li><b>The Pitch</b> ' + mm(st.pitch) + '<span>The Peddler gets to know the Prospect and sells to them. Scorers award ' + U.money(E.DETAIL_BONUS) + ' for every hidden fact learned; the secret is $25.' + (v.settings.sleuth ? ' Scorers also guess the secret.' : '') + ' Screwers SCREW! the Peddler and send the Prospect secret challenges.</span></li>' +
-        '<li><b>Objections + Close</b> ' + mm(st.close) + '<span>Final objections, then ask for the sale. Screwers send funny objections to the Prospect.</span></li>' +
+        '<li><b>Objections + Close</b> ' + mm(st.close) + '<span>The Investors vote on the objection the Prospect raises; the Peddler defends it and asks for the sale.</span></li>' +
         '<li><b>Money Reveal</b><span>Scorers score three categories, $0–$50 each. Investors who called SOLD or NO SALE right split the pot.</span></li></ol></section>';
     }
 
@@ -215,8 +215,21 @@
         (r.verdicts[id] ? '<span class="tag ok">Decided</span>' : '') + '</div>' + challengeTags(v, id);
       return '<section class="close duo">' +
         '<div class="duo-left">' + r.prospects.map((id) => portfolio(v, id, tags(id))).join('') + '</div>' +
-        '<div class="duo-right">' + inventionShow(v, true) +
-        '<p class="duo-call">Prospect: raise one final objection. ' + esc(player(r.peddler).name) + ': answer it and <b>ask for the sale</b>.</p>' + betPill(v) + '</div></section>';
+        '<div class="duo-right">' + objectionQuotes(v) + inventionShow(v, true) +
+        objectionShow(v) + betPill(v) + '</div></section>';
+    }
+
+    /** The objection the Investors picked, big at the top of the close screen. */
+    function objectionQuotes(v) {
+      const r = v.round, sent = (r.objectVote && r.objectVote.sent) || [];
+      return sent.map((o) => '<p class="tv-objection"><span class="eyebrow">The objection · ' + esc(r.profiles[o.to].name) + '</span>' + esc(o.text) + '</p>').join('');
+    }
+    /** The Investors' objection vote, then the objection itself for the Peddler to defend. */
+    function objectionShow(v) {
+      const r = v.round, ov = r.objectVote, ped = esc(player(r.peddler).name);
+      const sent = (ov && ov.sent) || [];
+      const voting = ov && ov.open ? '<p class="center"><span class="tv-bets">🗳️ Investors are voting on the objection · ' + ov.votes + ' of ' + ov.of + ' voted</span></p>' : '';
+      return voting + '<p class="duo-call">' + (sent.length ? 'Prospect: raise the objection, in character. ' + ped + ': defend it and <b>ask for the sale</b>.' : 'The Investors are picking the objection. ' + ped + ': get ready to defend it, then <b>ask for the sale</b>.') + '</p>';
     }
 
     function scoring(v) {

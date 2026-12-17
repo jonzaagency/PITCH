@@ -75,8 +75,8 @@
       '<p>Everyone else plays on their phone as either a <b>Prospect</b>, the person being sold to, or an <b>Investor</b>, the person giving their money away.</p></div>' +
       '<div><h4>Roles</h4><ul><li><b>Peddler</b> invents a product from an Item card and a Function card, gets to know the Prospect, pitches, and closes.</li>' +
       '<li><b>Prospect</b> (one per round) keeps their own first name and plays a character whose fun fact is tied to the product, draws a portrait, and can play one SCREW! card.</li>' +
-      '<li><b>Investors</b> (everyone else) split in half each round. <b>Scorers</b> award $5 for every hidden fact the Peddler learns and score the Peddler. <b>Screwers</b> vote SCREW! cards onto the Peddler and secret challenges onto the Prospect, judge them, and send funny objections. One Investor alone does both.</li></ul><p>Roles change every round. Before each round the big screen shows who’s up next; the host can shuffle the table or tap a player to change their role.</p></div>' +
-      '<div><h4>Each round</h4><ol><li>Up next: roles for this round (change them here)</li><li>Creation Lab · 2:00</li><li>The Pitch · 5:00 · get to know the Prospect and sell to them: $5 per hidden fact. The Prospect may SCREW! once and the Investors up to twice (15 s, clock pauses, then the Screwers vote). The Screwers can also send the Prospect up to 3 secret challenges (“answer in a British accent”). A card goes when most Screwers pick it; if they all vote and tie, one of the tied cards is sent at random</li><li>Objections + Close · 0:45</li><li>Money Reveal</li></ol></div>' +
+      '<li><b>Investors</b> (everyone else) split in half each round. <b>Scorers</b> award $5 for every hidden fact the Peddler learns and score the Peddler. <b>Screwers</b> vote SCREW! cards onto the Peddler and secret challenges onto the Prospect, and judge them. One Investor alone does both. In Objections + Close, <b>every Investor</b> votes on the objection the Prospect has to raise.</li></ul><p>Roles change every round. Before each round the big screen shows who’s up next; the host can shuffle the table or tap a player to change their role.</p></div>' +
+      '<div><h4>Each round</h4><ol><li>Up next: roles for this round (change them here)</li><li>Creation Lab · 2:00</li><li>The Pitch · 5:00 · get to know the Prospect and sell to them: $5 per hidden fact. The Prospect may SCREW! once and the Investors up to twice (15 s, clock pauses, then the Screwers vote). The Screwers can also send the Prospect up to 3 secret challenges (“answer in a British accent”). A card goes when most Screwers pick it; if they all vote and tie, one of the tied cards is sent at random</li><li>Objections + Close · 0:45 · every Investor votes on one objection (most votes wins; a tie, or no majority after 15 seconds, is settled by the top pick or at random). The Prospect raises it in character, the Peddler defends it and asks for the sale</li><li>Money Reveal</li></ol></div>' +
       '<div><h4>Money</h4><p>Each Scorer awards $0–$50 in three categories: The Invention, The Pitch, The Close. ' +
       'Scoring guide: ' + P.content.scoreAnchors.map((a) => '<b>$' + a.min + '–$' + a.max + '</b> ' + U.esc(a.desc.replace(/\.$/, '').toLowerCase())).join('; ') + '. ' +
       'The Peddler earns the average scorecard plus $5 per hidden detail learned, minus $10 per hint used (with 4+ Investors, a scorecard more than $50 away from the rest of the room is set aside). The Prospect earns the average of up to $25 for role-play, plus $10 for each challenge the Investors say they pulled off. <b>Betting:</b> before the pitch ends, each Investor can call SOLD or NO SALE: will the Prospect buy? Everyone who bets adds $50 (on the house) to the pot, and the right calls split it. During the pitch, Investors tap 🔥 😂 💸 🙄 to send live reactions to the big screen. They fill the <b>hype meter</b> (🙄 drains it); if the room maxes it out, the Peddler gets +$10. ' +
@@ -333,14 +333,13 @@
       send({ type: 'react', e: E.REACTIONS[rnd(E.REACTIONS.length)] });
     } else if (v.phase === 'close' && p.investorObjection) {
       once('obj-' + p.investorObjection.text, () => setTimeout(() => send({ type: 'objectionDone' }), 2500 + rnd(2500)));
-    } else if (v.phase === 'close' && p.objectBoard && p.objectBoard.mine == null && p.objectBoard.sent < p.objectBoard.max && chance(0.04)) {
+    } else if (v.phase === 'close' && p.objectBoard && p.objectBoard.mine == null && !p.objectBoard.done && chance(0.15)) {
       send({ type: 'objectVote', idx: rnd(p.objectBoard.options.length) });
     } else if (v.phase === 'pitch' && p.role === 'prospect') {
       const t = v.timer.main;
       const left = t ? t.remaining - (t.running ? Date.now() - st.recvAt : 0) : 0;
       if (!p.screwPlayed && !r.activeScrew && !v.hostPaused && left > 25000 && chance(0.06)) send({ type: 'screw', idx: rnd(3) });
     } else if (v.phase === 'close' && p.role === 'prospect') {
-      if (!r.objections[p.pid] && chance(0.2)) send({ type: 'objection' });
       if (!p.verdict && chance(0.15)) send({ type: 'verdict', buy: chance(0.5) });
     } else if (v.phase === 'scoring' && p.role === 'phil' && (!p.jobs || p.jobs.score)) {
       once('score', () => {

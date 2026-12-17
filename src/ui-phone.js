@@ -173,25 +173,26 @@
       const v = st.pub, p = st.priv, r = v.round, t = v.settings.timers;
       const mm = (sec) => U.fmtTime(sec * 1000);
       const done = r.briefed && r.briefed[p.pid];
-      const betCards = [['💰', 'Bet on it', 'Will the Prospect buy? Call <b>SOLD</b> or <b>NO SALE</b> before the pitch ends. The right calls split the pot.'], ['🔥', 'React live', 'Tap 🔥 😂 💸 🙄 during the pitch and they fly across the big screen and fill the hype meter. Max it out and the Peddler gets +$10. 🙄 drains it.']];
+      const objCard = ['🙅', 'Pick the objection', 'In Objections + Close, every Investor votes on the objection the Prospect has to raise. Then watch the Peddler defend it.'];
+      const betCards = [objCard, ['💰', 'Bet on it', 'Will the Prospect buy? Call <b>SOLD</b> or <b>NO SALE</b> before the pitch ends. The right calls split the pot.'], ['🔥', 'React live', 'Tap 🔥 😂 💸 🙄 during the pitch and they fly across the big screen and fill the hype meter. Max it out and the Peddler gets +$10. 🙄 drains it.']];
       const scoreCards = [['👀', 'Watch the Peddler', 'Your phone shows the Prospect’s hidden facts. Each one the Peddler finds out, tap it: <b>+$5</b> for them.']].concat(
         [['💯', 'Score the pitch', 'Three categories, <b>$0–$50</b> each: The Invention, The Pitch, The Close.'],
           ['🎭', 'Reward the Prospect', 'Give the Prospect up to <b>$25</b> for great role-play.']]);
       const screwCards = [['🔩', 'Vote SCREW! cards', 'Throw a curveball at the Peddler, up to ' + E.INV_SCREW_MAX + ' times. They get ' + t.screw + ' seconds to roll with it.'],
         ['🤫', 'Send secret challenges', 'Like “answer in a British accent.” Up to ' + E.CHALLENGE_MAX + ' per round, straight to the Prospect’s phone.'],
-        ['⚖️', 'Judge them', 'Did the Peddler nail the SCREW!? Did the Prospect pull off the challenge? (+' + U.money(E.CHALLENGE_BONUS) + ' to them.)'],
-        ['🙅', 'Send objections', 'In Objections + Close, vote funny objections onto the Prospect’s phone. They act them out.']];
+        ['⚖️', 'Judge them', 'Did the Peddler nail the SCREW!? Did the Prospect pull off the challenge? (+' + U.money(E.CHALLENGE_BONUS) + ' to them.)']];
       const decks = {
         peddler: [['🧪', 'Creation Lab · ' + mm(t.lab), 'Line up an <b>Item</b> and a <b>Function</b> on the reels (scroll, tap or spin), then name and sketch your invention.'],
           ['🎤', 'The Pitch · ' + mm(t.pitch), 'Get to know the Prospect and sell to them, all at once. You start with just their first name and a fun fact.'],
           ['💵', 'Facts pay', 'Every hidden fact you learn: <b>+$5</b>. Stuck? A 💡 hint costs <b>$10</b>.'],
           ['🔩', 'SCREW!', 'The Prospect (once) and the Screwers (up to ' + E.INV_SCREW_MAX + ') can interrupt. You get <b>' + t.screw + ' seconds</b> to roll with it.'],
-          ['🤝', 'Objections + Close · ' + mm(t.close), 'Answer every objection, then clearly ask for the sale.'],
+          ['🤝', 'Objections + Close · ' + mm(t.close), 'The Investors vote on one objection for the Prospect to raise. Defend it, then clearly ask for the sale.'],
           ['🏆', 'Get paid', 'The Scorers rate you in three categories, <b>$0–$50</b> each. Investors are betting on whether you close the sale!'],
           ['🔥', 'Get the room going', 'Investors send live reactions. If they max out the <b>hype meter</b> on the big screen, you get <b>+$10</b>.']],
         prospect: [['🎭', 'Be yourself, with a twist', 'Same first name, brand-new life story. Your character sheet is below: tap a fact for a line to say.'],
           ['🧩', 'Make them work', 'Answer in character, one clue per question. Make the Peddler earn every fact.'],
-          ['📱', 'Eyes up', 'Your phone only buzzes for a SCREW! card or a secret challenge (+' + U.money(E.CHALLENGE_BONUS) + ' if you pull it off).']],
+          ['📱', 'Eyes up', 'Your phone only buzzes for a SCREW! card or a secret challenge (+' + U.money(E.CHALLENGE_BONUS) + ' if you pull it off).'],
+          ['🙅', 'The objection', 'In the close, the Investors vote on an objection. It pops up on your phone: say it in character and make the Peddler defend it.']],
         philScore: [['🟢', 'You’re a Scorer', 'You handle the money. The Screwers handle the trouble.']].concat(scoreCards, betCards),
         philScrew: [['🔴', 'You’re a Screwer', 'Your job is trouble. The Scorers handle the money, so relax during scoring.']].concat(screwCards, betCards),
         phil: [['💼', 'You’re an Investor', 'This round you keep score <b>and</b> make trouble.']].concat(scoreCards.slice(0, 1), screwCards, scoreCards.slice(1), betCards,
@@ -436,7 +437,10 @@
     function prospectClose() {
       const p = st.priv, r = st.pub.round;
       const raised = !!r.objections[p.pid];
-      return charSheet() + '<section><h2>Objections + Close</h2>' + (raised ? '<p class="ok">You raised your objection ✓</p>' : '<p class="muted">Raise one final objection. The Peddler has to address it and ask for the sale.</p><button class="btn red big" data-act="objection">I have an objection!</button>') + '</section>' + verdictBlock();
+      const ov = r.objectVote, mine = ov && ov.sent.find((o) => o.to === p.pid);
+      return charSheet() + '<section><h2>Objections + Close</h2>' + (raised ? '<p class="ok">You raised the objection ✓</p><p class="muted">“' + esc(mine ? mine.text : '') + '” Push back if the Peddler dodges it.</p>'
+        : mine ? '<p class="muted">Say the Investors’ objection out loud, in character, then tap Done.</p>'
+          : '<p class="muted">The Investors are voting on the objection you have to raise' + (ov ? ' (' + ov.votes + ' of ' + ov.of + ' voted)' : '') + '. Get ready to say it in character.</p>') + '</section>' + verdictBlock();
     }
     function verdictBlock() {
       const p = st.priv;
@@ -513,10 +517,9 @@
     /** The Peddler's "move on" button, with a confirm tap. Pitch has its own "I'm done pitching". */
     function closeCoach() {
       const r = st.pub.round;
-      const objected = r.prospects.filter((id) => r.objections[id]).map((id) => r.profiles[id].name);
+      const sent = (r.objectVote && r.objectVote.sent) || [];
       return coach('Objections + Close', [
-        { t: objected.length ? 'Answer each objection out loud: ' + objected.map(esc).join(', ') + '.' : 'Wait for objections. Prospects raise them on their phones.', done: false },
-        { t: 'The Investors can send Prospects funny objections too. Answer those as well.' },
+        { t: sent.length ? 'Defend this objection: ' + sent.map((o) => '“' + esc(o.text) + '”').join(' and ') : 'The Investors are voting on the objection the Prospect will raise. Get ready to defend it.', done: false },
         { t: 'Be direct and confident. No dodging.' },
         { t: 'Ask for the sale, clearly.', try: 'So, can I count you in today?' },
         { t: 'Then tap “Open scoring ›” below.' }
@@ -559,16 +562,15 @@
       return '';
     }
 
-    /** Investors vote an objection onto a Prospect's phone during Objections + Close. */
+    /** Every Investor votes on the objection the Prospect has to raise during Objections + Close. */
     function objectBoard() {
       const b = st.priv.objectBoard;
       if (!b) return '';
-      const need = Math.floor(b.voters / 2) + 1;
-      if (b.sent >= b.max) return '<section class="object-board"><h3>Investor objections</h3><p class="muted">All ' + b.max + ' objections sent this round. Nice heckling.</p></section>';
-      return '<section class="object-board"><div class="sec-head"><h3>Send an objection</h3><span class="muted">' + b.sent + ' of ' + b.max + ' sent</span></div>' +
-        '<p class="muted">' + (need === 1 ? 'Tap one and it pops up' : 'Vote for one. When ' + need + ' Investors agree, it pops up') + ' on a Prospect’s phone, and they have to act it out.</p>' +
-        b.options.map((o, i) => '<button type="button" class="object-opt' + (b.mine === i ? ' on' : '') + '" data-act="objectVote" data-idx="' + i + '"><span>' + esc(o) + '</span><b>' + b.counts[i] + '/' + need + '</b></button>').join('') +
-        '<p class="hint">One every 20 seconds, up to ' + b.max + ' per round.</p></section>';
+      if (b.done) return '<section class="object-board"><h3>The objection</h3>' + (b.sent ? '<p class="object-text">' + esc(b.sent) + '</p>' : '') + '<p class="muted">Now watch the Peddler defend it.</p></section>';
+      const need = Math.floor(b.voters / 2) + 1, secs = Math.ceil(b.closesIn / 1000);
+      return '<section class="object-board"><div class="sec-head"><h3>Pick the objection</h3><span class="muted">' + b.counts.reduce((x, y) => x + y, 0) + ' of ' + b.voters + ' voted</span></div>' +
+        '<p class="muted">Which objection does the Prospect have to raise? The Peddler has to defend it. ' + (need === 1 ? 'Tap one.' : need + ' votes sends it; otherwise the top pick goes in about ' + secs + ' seconds (ties are picked at random).') + '</p>' +
+        b.options.map((o, i) => '<button type="button" class="object-opt' + (b.mine === i ? ' on' : '') + '" data-act="objectVote" data-idx="' + i + '"><span>' + esc(o) + '</span><b>' + b.counts[i] + '</b></button>').join('') + '</section>';
     }
     /** Investor moves: vote a SCREW! onto the Peddler, or a secret challenge onto the Prospect. A majority sends it; a full-vote tie sends one of the tied cards at random. */
     function investorMoves() {

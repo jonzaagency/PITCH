@@ -27,8 +27,7 @@
   E.HAND_SIZE = 6;             // Item and Function cards the Peddler chooses from
   E.HINT_COST = 10;            // a Peddler hint (the Prospect's "Try:" question) comes off their round earnings
   E.DETAIL_BONUS = 5;          // per hidden Prospect detail the Peddler learns (an Investor awards it)
-  E.OBJECT_MAX = 3;            // Investor objections sent per round
-  E.OBJECT_COOLDOWN_MS = 20000; // at least this long between Investor objections
+  E.OBJECT_VOTE_SEC = 15;       // the Investors' objection vote closes this long into Objections + Close (top pick wins)
   E.INV_SCREW_MAX = 2;          // SCREW! cards the Investors can send the Peddler per round
   E.CHALLENGE_MAX = 3;          // secret challenges the Investors can send the Prospect per round
   E.CHALLENGE_BONUS = 10;       // paid to the Prospect for each challenge the Investors say they pulled off
@@ -226,6 +225,10 @@
       const sc = s.timer.screw;
       if (sc && this.remaining(sc) <= 0) { this.endScrew(null); this.changed(); return true; }
       const m = s.timer.main;
+      const ob = s.round && s.round.objectBoard;
+      if (s.phase === 'close' && ob && !ob.done && m && this.closeElapsed() - ob.openedAt >= Math.min(E.OBJECT_VOTE_SEC * 1000, m.total / 2)) {
+        this.settleObjection(); this.changed(); return true;
+      }
       if (m && m.endsAt && this.remaining(m) <= 0 && !s.expired && !sc) {
         s.expired = true;
         m.remaining = 0; m.endsAt = null;
@@ -975,44 +978,68 @@
     }
 
     // ---------- Investor objections ----------
-    /** Three fresh objection cards for the Investors to vote on. */
+    /** Every Investor votes on the objection the Prospect has to raise (one per Prospect).
+     *  Three options; a majority sends it at once; a full-vote tie, or the vote closing after
+     *  E.OBJECT_VOTE_SEC, sends the top pick (ties broken at random). */
     newObjectBoard() {
       const r = this.s.round;
       r.investorObjections = r.investorObjections || [];
-      r.objectBoard = { options: this.shuffle(C.investorObjections.slice()).slice(0, 3), votes: {} };
+      const used = r.investorObjections.map((o) => o.text);
+      const options = this.shuffle(C.investorObjections.filter((t) => used.indexOf(t) < 0)).slice(0, 3);
+      r.objectBoard = { options, votes: {}, openedAt: this.closeElapsed(), done: this.objectionsLeft() <= 0 };
     }
+    /** Milliseconds since Objections + Close began (stops while the clock is paused). */
+    closeElapsed() { const m = this.s.timer.main; return m ? m.total - this.remaining(m) : 0; }
+    objectionsLeft() { const r = this.s.round; return r.prospects.length - (r.investorObjections || []).length; }
     a_objectVote(p, a) {
       const s = this.s, r = s.round;
-      if (!r || !this.onCrew(p.id, 'screw')) return { ok: false, error: 'Only the Screwers send objections.' };
-      if (s.phase !== 'close' || !r.objectBoard) return { ok: false, error: 'Investor objections open during Objections + Close.' };
-      if (r.investorObjections.length >= E.OBJECT_MAX) return { ok: false, error: 'The Investors have used all their objections this round.' };
-      const last = r.investorObjections[r.investorObjections.length - 1];
-      if (last && this.now() - last.at < E.OBJECT_COOLDOWN_MS) return { ok: false, error: 'Give the Peddler a moment before the next objection.' };
+      if (!r || r.phils.indexOf(p.id) < 0) return { ok: false, error: 'Only Investors vote on objections.' };
+      if (s.phase !== 'close' || !r.objectBoard) return { ok: false, error: 'The objection vote opens in Objections + Close.' };
+      if (r.objectBoard.done) return { ok: false, error: 'The objection is already in.' };
       const idx = clampInt(a.idx, 0, r.objectBoard.options.length - 1);
       r.objectBoard.votes[p.id] = idx;
-      // a majority of the connected Investors sends it
-      const voters = this.crew('screw');
-      const count = Object.keys(r.objectBoard.votes).filter((id) => r.objectBoard.votes[id] === idx && voters.indexOf(id) >= 0).length;
+      const voters = this.liveInvestors();
+      const cast = Object.keys(r.objectBoard.votes).filter((id) => voters.indexOf(id) >= 0);
+      const count = cast.filter((id) => r.objectBoard.votes[id] === idx).length;
       if (count >= Math.floor(voters.length / 2) + 1) this.sendObjection(r.objectBoard.options[idx]);
+      else if (cast.length >= voters.length) this.settleObjection();
       return { ok: true };
     }
-    /** Delivers an objection to the Prospect who has had the fewest so far. */
+    /** Sends the most-voted objection now (a tie is picked at random; no votes at all picks any of the three). */
+    settleObjection() {
+      const r = this.s.round, b = r && r.objectBoard;
+      if (!b || b.done) return;
+      const tally = {};
+      Object.keys(b.votes).filter((id) => r.phils.indexOf(id) >= 0).forEach((id) => { tally[b.votes[id]] = (tally[b.votes[id]] || 0) + 1; });
+      const keys = Object.keys(tally);
+      let pick;
+      if (keys.length) {
+        const top = Math.max.apply(null, keys.map((k) => tally[k]));
+        const lead = keys.filter((k) => tally[k] === top);
+        if (lead.length > 1) this.log('tie', 'The Investors tied, so the game picked the objection at random!');
+        pick = +this.shuffle(lead)[0];
+      } else pick = Math.floor(this.rand() * b.options.length);
+      this.sendObjection(b.options[pick]);
+    }
+    /** Delivers an objection to the Prospect who hasn't had one yet. */
     sendObjection(text) {
       const s = this.s, r = s.round;
       const live = r.prospects.filter((id) => s.players[id] && s.players[id].connected);
-      if (!live.length) return;
+      const pool = live.length ? live : r.prospects;
       const got = (id) => r.investorObjections.filter((o) => o.to === id).length;
-      const least = Math.min.apply(null, live.map(got));
-      const to = this.pick(live.filter((id) => got(id) === least));
+      const least = Math.min.apply(null, pool.map(got));
+      const to = this.pick(pool.filter((id) => got(id) === least));
       r.investorObjections.push({ to, text, at: this.now(), done: false });
       this.log('objection', 'The Investors object! ' + r.profiles[to].name + ' has something to say…', { big: true });
       this.newObjectBoard();
     }
+    /** The Prospect has said the objection out loud. */
     a_objectionDone(p) {
       const r = this.s.round;
       const o = r && (r.investorObjections || []).filter((x) => x.to === p.id && !x.done).pop();
       if (!o) return { ok: false, error: 'No objection to finish.' };
       o.done = true;
+      if (!r.objections[p.id]) r.objections[p.id] = this.now();
       return { ok: true };
     }
 
@@ -1570,6 +1597,8 @@
           challenges: (r.challenges || []).map((c) => ({ n: c.n, to: c.to, open: c.open, result: c.result, tally: c.tally || null, text: c.open ? null : c.text, votes: Object.keys(c.votes).length, of: c.voters.length })),
           screwVotes: Object.keys(r.screwVotes || {}).reduce((o, by) => { const sv = r.screwVotes[by]; o[by] = { open: sv.open, n: Object.keys(sv.votes).length, of: sv.voters.length }; return o; }, {}),
           objections: r.objections,
+          objectVote: r.objectBoard && s.phase === 'close' ? { open: !r.objectBoard.done, votes: Object.keys(r.objectBoard.votes).length, of: this.liveInvestors().length,
+            sent: (r.investorObjections || []).map((o) => ({ to: o.to, text: o.text, done: o.done })) } : null,
           verdicts: s.phase === 'reveal' ? r.verdicts : Object.keys(r.verdicts).reduce((o, k) => { o[k] = 'decided'; return o; }, {}),
           nepoUsed: r.nepoUsed, daddy: r.daddy,
           scorecardsIn: Object.keys(r.scorecards),
@@ -1628,13 +1657,14 @@
       if (r && role === 'phil') { out.crew = this.crewOf(pid); out.bet = (r.bets || {})[pid] || null; out.betOpen = this.betsOpen(); }
       const screwer = r && role === 'phil' && this.onCrew(pid, 'screw'), scorer = r && role === 'phil' && this.onCrew(pid, 'score');
       if (r && role === 'phil') out.jobs = { screw: screwer, score: scorer };
-      if (screwer && r.objectBoard && s.phase === 'close') {
-        const sent = (r.investorObjections || []).length, last = (r.investorObjections || [])[sent - 1];
+      if (r && role === 'phil' && r.objectBoard && s.phase === 'close') {
+        const b = r.objectBoard, m = s.timer.main;
+        const last = (r.investorObjections || [])[(r.investorObjections || []).length - 1];
         out.objectBoard = {
-          options: r.objectBoard.options, mine: r.objectBoard.votes[pid] == null ? null : r.objectBoard.votes[pid],
-          counts: r.objectBoard.options.map((_, i) => Object.keys(r.objectBoard.votes).filter((id) => r.objectBoard.votes[id] === i).length),
-          voters: this.crew('screw').length,
-          sent, max: E.OBJECT_MAX, waitUntil: last ? last.at + E.OBJECT_COOLDOWN_MS : 0
+          options: b.options, mine: b.votes[pid] == null ? null : b.votes[pid],
+          counts: b.options.map((_, i) => Object.keys(b.votes).filter((id) => b.votes[id] === i).length),
+          voters: this.liveInvestors().length, done: !!b.done, sent: last ? last.text : null,
+          closesIn: m ? Math.max(0, Math.min(E.OBJECT_VOTE_SEC * 1000, m.total / 2) - (this.closeElapsed() - b.openedAt)) : 0
         };
       }
       if (r && role === 'prospect') {

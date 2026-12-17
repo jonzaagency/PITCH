@@ -936,6 +936,9 @@ input[type=text], input:not([type]), input[type=number], select, textarea { bord
 .hype-boom { position: fixed; left: 50%; top: 42%; z-index: 60; pointer-events: none; font-family: var(--display, 'Archivo Black', sans-serif); font-size: clamp(40px, 7vw, 120px); color: #ff4d6d; white-space: nowrap; text-shadow: 0 6px 0 #0c0620, 0 0 40px rgba(255,77,109,.8); animation: hype-boom 1.8s ease-out forwards; }
 @keyframes hype-boom { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-8deg); opacity: 0; } 15% { transform: translate(-50%, -50%) scale(1.15) rotate(-4deg); opacity: 1; } 30% { transform: translate(-50%, -50%) scale(1) rotate(-4deg); } 80% { opacity: 1; } 100% { transform: translate(-50%, -60%) scale(1) rotate(-4deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hype-meter.hot .hype-tube { animation: none; } .hype-boom { animation-duration: .01s; } }
+.tv-objection { font-family: var(--display, 'Archivo Black', sans-serif); font-size: 1.6em; line-height: 1.2; text-align: center; margin: 10px 0 4px; padding: 14px 18px; border: 3px solid var(--line, #0c0620); border-radius: 18px; background: rgba(255,138,126,.16); }
+.tv-objection { margin: 0 0 10px; }
+.tv-objection .eyebrow { display: block; margin-bottom: 6px; font-size: .45em; }
 .tv-bets { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; padding: 6px 14px; border-radius: 999px; border: 3px solid var(--line, #0c0620); background: rgba(240,195,90,.18); }
 .verdict-banner { font-family: var(--display, 'Archivo Black', sans-serif); font-size: 3rem; text-align: center; margin: 0 0 6px; }
 .verdict-banner.sold { color: var(--mint, #82d69c); } .verdict-banner.nosale { color: #ff8a7e; }
