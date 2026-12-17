@@ -324,6 +324,48 @@ section('Investors SCREW! the Peddler');
   ok(g.act(pro, { type: 'screw', idx: 0 }).ok, 'the Prospect still has their own SCREW!');
 }
 
+section('Screwers tie: the game picks at random');
+REAL_CREWS = true;
+{
+  const g = game(6, 'pitch'), s = g.s, r = s.round;
+  const sw = g.crew('screw');
+  ok(sw.length === 2, '6 players: 2 Screwers');
+  const opts = r.invBoards.challenge.options.slice();
+  g.act(sw[0], { type: 'investorVote', deck: 'challenge', idx: 0 });
+  ok(!(r.challenges || []).length, 'nothing goes until both have voted');
+  g.act(sw[1], { type: 'investorVote', deck: 'challenge', idx: 1 });
+  ok(r.challenges.length === 1 && [opts[0], opts[1]].indexOf(r.challenges[0].text) >= 0, 'a 1–1 tie still sends one of the two picks');
+  ok(s.feed.some((f) => f.kind === 'tie'), 'the room hears it was a tie');
+  const sopts = r.invBoards.screw.options.slice();
+  g.act(sw[0], { type: 'investorVote', deck: 'screw', idx: 2 });
+  g.act(sw[1], { type: 'investorVote', deck: 'screw', idx: 0 });
+  ok(r.activeScrew && [sopts[2].t, sopts[0].t].indexOf(r.activeScrew.card.t) >= 0, 'same for SCREW! cards');
+}
+{
+  const g = game(8, 'pitch'), r = g.s.round, sw = g.crew('screw');
+  ok(sw.length === 3, '8 players: 3 Screwers');
+  const opts = r.invBoards.challenge.options.slice();
+  g.act(sw[0], { type: 'investorVote', deck: 'challenge', idx: 1 });
+  g.act(sw[1], { type: 'investorVote', deck: 'challenge', idx: 1 });
+  ok(r.challenges.length === 1 && r.challenges[0].text === opts[1], 'a real majority still wins outright');
+}
+{
+  const g = game(8, 'pitch'), r = g.s.round, sw = g.crew('screw');
+  const opts = r.invBoards.challenge.options.slice();
+  sw.forEach((id, i) => g.act(id, { type: 'investorVote', deck: 'challenge', idx: i }));
+  ok(r.challenges.length === 1 && opts.indexOf(r.challenges[0].text) >= 0, 'a three-way split picks one of the three');
+}
+{
+  const seen = new Set();
+  for (let k = 0; k < 40; k++) {
+    const g = game(6, 'pitch'), r = g.s.round, sw = g.crew('screw'), opts = r.invBoards.challenge.options.slice();
+    g.act(sw[0], { type: 'investorVote', deck: 'challenge', idx: 0 }); g.act(sw[1], { type: 'investorVote', deck: 'challenge', idx: 1 });
+    seen.add(opts.indexOf(r.challenges[0].text));
+  }
+  ok(seen.has(0) && seen.has(1) && seen.size === 2, 'over many ties, either pick can win (and never the one nobody chose)');
+}
+REAL_CREWS = false;
+
 section('Secret challenges for the Prospect');
 {
   let clock = Date.now();

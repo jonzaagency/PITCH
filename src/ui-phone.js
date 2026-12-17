@@ -570,7 +570,7 @@
         b.options.map((o, i) => '<button type="button" class="object-opt' + (b.mine === i ? ' on' : '') + '" data-act="objectVote" data-idx="' + i + '"><span>' + esc(o) + '</span><b>' + b.counts[i] + '/' + need + '</b></button>').join('') +
         '<p class="hint">One every 20 seconds, up to ' + b.max + ' per round.</p></section>';
     }
-    /** Investor moves: vote a SCREW! onto the Peddler, or a secret challenge onto the Prospect. A majority sends it. */
+    /** Investor moves: vote a SCREW! onto the Peddler, or a secret challenge onto the Prospect. A majority sends it; a full-vote tie sends one of the tied cards at random. */
     function investorMoves() {
       const b = st.priv.invBoard;
       if (!b || (!b.screw && !b.challenge)) return '';
@@ -582,7 +582,7 @@
           (done ? '' : d.options.map((o, i) => '<button type="button" class="object-opt' + (d.mine === i ? ' on' : '') + '" data-act="invVote" data-deck="' + kind + '" data-idx="' + i + '"' + (d.blocked ? ' disabled' : '') + '><span>' + esc(o) + '</span><b>' + d.counts[i] + '/' + need + '</b></button>').join('')) +
           (d.blocked ? '<p class="hint">' + esc(d.blocked) + '</p>' : '') + '</div>';
       };
-      return '<section class="inv-moves"><h3>Investor moves</h3><p class="muted">' + (need === 1 ? 'Tap a card to send it.' : 'Vote for a card. When ' + need + ' Investors agree, it’s sent.') + '</p>' +
+      return '<section class="inv-moves"><h3>Investor moves</h3><p class="muted">' + (need === 1 ? 'Tap a card to send it.' : 'Vote for a card. When ' + need + ' Investors agree, it’s sent. If everyone votes and it’s a tie, one of the tied cards goes at random.') + '</p>' +
         deck('screw', 'SCREW! the Peddler', 'A curveball for the Peddler. The pitch clock pauses while they answer, then you vote.', b.screw) +
         deck('challenge', 'Challenge the Prospect', 'A secret challenge pops up on the Prospect’s phone. Then you judge it: pulled off = +' + U.money(E.CHALLENGE_BONUS) + ' for them.', b.challenge) + '</section>';
     }

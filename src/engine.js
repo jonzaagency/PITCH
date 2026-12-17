@@ -1088,7 +1088,8 @@
       return mine.length ? mine : live;
     }
     onCrew(id, kind) { return this.crew(kind).indexOf(id) >= 0; }
-    /** An Investor votes for a SCREW! (to the Peddler) or a challenge (to the Prospect). A majority sends it. */
+    /** An Investor votes for a SCREW! (to the Peddler) or a challenge (to the Prospect). A majority sends it;
+     *  if every Screwer has voted and it's a tie, one of the tied options goes at random. */
     a_investorVote(p, a) {
       const r = this.s.round;
       if (!r || !this.onCrew(p.id, 'screw')) return { ok: false, error: 'Only the Screwers send these.' };
@@ -1101,9 +1102,20 @@
       const idx = clampInt(a.idx, 0, b.options.length - 1);
       b.votes[p.id] = idx;
       const voters = this.crew('screw');
-      const count = Object.keys(b.votes).filter((id) => b.votes[id] === idx && voters.indexOf(id) >= 0).length;
-      if (count >= Math.floor(voters.length / 2) + 1) {
-        const card = b.options[idx];
+      const cast = Object.keys(b.votes).filter((id) => voters.indexOf(id) >= 0);
+      const count = cast.filter((id) => b.votes[id] === idx).length;
+      let pick = null;
+      if (count >= Math.floor(voters.length / 2) + 1) pick = idx;
+      else if (cast.length >= voters.length) {
+        // everyone voted and no option has a majority: pick one of the tied leaders at random
+        const tally = {};
+        cast.forEach((id) => { tally[b.votes[id]] = (tally[b.votes[id]] || 0) + 1; });
+        const top = Math.max.apply(null, Object.values(tally));
+        pick = +this.shuffle(Object.keys(tally).filter((k) => tally[k] === top))[0];
+        this.log('tie', 'The Screwers tied, so the game picked one at random!');
+      }
+      if (pick !== null) {
+        const card = b.options[pick];
         if (kind === 'screw') this.startScrew('investors-' + (this.investorScrews().length + 1), card, 'The Investors');
         else this.sendChallenge(card);
         this.newInvestorBoard(kind);
